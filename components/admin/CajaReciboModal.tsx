@@ -3215,6 +3215,7 @@ if (metodoPago === 'pendiente') {
           console.error('❌ Error publicando recibo con vales:', errorPub);
         } else {
           const dataPub = await resPublicar.json();
+                       setEstadoRecibo('publicado');
           if (dataPub.vales_procesados && dataPub.vales_procesados.total > 0) {
             console.log('✅ Vales procesados:', dataPub.vales_procesados);
           }
@@ -3552,7 +3553,8 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
         }
         };
 
-  const handleClose = async () => {
+  const handleClose = async (confirmacion?: unknown) => {
+    const publicacionConfirmada = confirmacion === true;
   console.log('🔒 [handleClose] Cerrando modal...');
   if (loading) {
     console.log('⏳ [handleClose] Modal está cargando, no se puede cerrar aún');
@@ -3637,7 +3639,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
     }
     
     // ← ← ← VALIDACIÓN: Si es modo edición y hay reciboId ← ← ←
-    if (modoEdicion && reciboId) {
+    if (modoEdicion && reciboId && estadoRecibo === 'borrador' && !publicacionConfirmada) {
       console.log('🔍 [handleClose] Modo edición detectado, verificando items...');
       
       // ← ← ← NUEVA LÓGICA AUTOMÁTICA: Sin window.confirm ← ← ←
@@ -5233,6 +5235,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       }
                       
                       const dataPub = await resPublicar.json();
+                       setEstadoRecibo('publicado');
                       if (dataPub.vales_procesados && dataPub.vales_procesados.total > 0) {
                         console.log('✅ Vales procesados:', dataPub.vales_procesados);
                       }
@@ -5265,7 +5268,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       setCitasParaSugerir(citaIds);
                       setShowProximaCitaModal(true);
                     } else {
-                      handleClose();
+                      handleClose(true);
                     }
                     
                   } catch (err: any) {
