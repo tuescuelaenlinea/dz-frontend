@@ -294,6 +294,7 @@ export default function CajaReciboModal({
   
   // ← Estados de carga y guardado
   const [loading, setLoading] = useState(false);
+  const reciboPublicadoRef = useRef<{ id: number } | null>(null);
   const [estadoRecibo, setEstadoRecibo] = useState<'borrador' | 'publicado'>('borrador');
   
   // ← ← ← NUEVO: Bandera para evitar lógica de cierre duplicada en movimientos operativos ← ← ←
@@ -3554,7 +3555,14 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
         };
 
   const handleClose = async (confirmacion?: unknown) => {
-    const publicacionConfirmada = confirmacion === true;
+    const publicacionConfirmada = confirmacion === true || reciboPublicadoRef.current !== null;
+    if (reciboPublicadoRef.current) {
+      const publicado = reciboPublicadoRef.current;
+      reciboPublicadoRef.current = null;
+      onClose();
+      window.dispatchEvent(new CustomEvent('cajaReciboActualizado', { detail: publicado }));
+      return;
+    }
   console.log('🔒 [handleClose] Cerrando modal...');
   if (loading) {
     console.log('⏳ [handleClose] Modal está cargando, no se puede cerrar aún');
@@ -5171,7 +5179,8 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
               {/* Botón Publicar para ventas (con validación de abonos y vales) */}              
               <button
                 onClick={async () => {
-                  if (!resumenAbonos?.puede_publicar) {
+                  if (estadoRecibo !== 'borrador' || reciboPublicadoRef.current) return;
+                   if (!resumenAbonos?.puede_publicar) {
                     alert(`⚠️ El recibo debe estar 100% abonado para publicar.\nActual: ${resumenAbonos?.porcentaje_abonado.toFixed(1)}%`);
                     return;
                   }
@@ -5235,7 +5244,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       }
                       
                       const dataPub = await resPublicar.json();
-                       window.dispatchEvent(new CustomEvent('cajaReciboActualizado', { detail: { id: reciboFinalId } }));
+                       reciboPublicadoRef.current = { id: reciboFinalId };
                        setEstadoRecibo('publicado');
                       if (dataPub.vales_procesados && dataPub.vales_procesados.total > 0) {
                         console.log('✅ Vales procesados:', dataPub.vales_procesados);
@@ -5282,7 +5291,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                 disabled={
                   loading ||
                   items.length === 0 ||
-                  !resumenAbonos?.puede_publicar
+                  estadoRecibo !== 'borrador' || !resumenAbonos?.puede_publicar
                 }
                 className={`flex-1 px-6 py-3 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${
                   !resumenAbonos?.puede_publicar
@@ -5311,7 +5320,8 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
     <button
         onClick={async () => {
             // Validar que esté 100% abonado
-            if (!resumenAbonos?.puede_publicar) {
+            if (estadoRecibo !== 'borrador' || reciboPublicadoRef.current) return;
+                   if (!resumenAbonos?.puede_publicar) {
                 alert(`⚠️ El ingreso debe estar 100% abonado para publicar.
 Actual: ${resumenAbonos?.porcentaje_abonado.toFixed(1)}%
 Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
@@ -5346,7 +5356,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
         disabled={
             loading ||
             items.length === 0 ||
-            !resumenAbonos?.puede_publicar
+            estadoRecibo !== 'borrador' || !resumenAbonos?.puede_publicar
         }
         className={`flex-1 px-6 py-3 rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 ${
             !resumenAbonos?.puede_publicar
