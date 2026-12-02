@@ -5235,6 +5235,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       }
                       
                       const dataPub = await resPublicar.json();
+                       window.dispatchEvent(new CustomEvent('cajaReciboActualizado', { detail: { id: reciboFinalId } }));
                        setEstadoRecibo('publicado');
                       if (dataPub.vales_procesados && dataPub.vales_procesados.total > 0) {
                         console.log('✅ Vales procesados:', dataPub.vales_procesados);
