@@ -2697,7 +2697,7 @@ const handleAbrirModalAbono = async () => {
     // Reemplaza 'hayItemsNoSincronizados' por el nombre de tu variable real
     const hayCambios = typeof hayItemsNoSincronizados !== 'undefined' ? hayItemsNoSincronizados : true; 
 
-    if (hayCambios) {
+    if (hayCambios || (reciboId && modoEdicion && tipoRecibo === 'venta' && estadoRecibo === 'borrador')) {
         console.log("🔄 [Auto-Save] Detectados cambios, guardando borrador silenciosamente...");
         try {
             // Preparar payload base (igual que en el botón de Actualizar)
@@ -2718,11 +2718,12 @@ const handleAbrirModalAbono = async () => {
             };
 
             // Guardar en MODO SILENCIOSO (true)
-            await handleActualizarReciboConPayload(payloadBase, true);
+            const actualizado = await handleActualizarReciboConPayload(payloadBase, true);
+            if (!actualizado?.id || actualizado.total == null || !Number.isFinite(Number(actualizado.total)) || Math.round(Number(actualizado.total) * 100) !== Math.round(Number(total) * 100)) { throw new Error('No se pudo sincronizar el total del recibo antes de abonar'); }
             console.log("✅ [Auto-Save] Guardado exitoso, abriendo modal de abono...");
         } catch (error) {
             console.error("❌ [Auto-Save] Falló el guardado automático:", error);
-            alert("⚠️ No se pudieron guardar los cambios automáticamente. Por favor guarda manualmente antes de abonar.");
+            alert("⚠️ No se pudieron guardar los cambios automáticamente. Verifica los datos e intenta nuevamente.");
             return; // Detener si falla
         }
     }
@@ -3061,7 +3062,7 @@ const handleRegistrarAbono = async () => {
       setShowAbonoModal(false);
     } else {
       const error = await res.json();
-      alert(`❌ Error: ${error.detail || error.error || 'Error al guardar abono'}`);
+      alert(`❌ Error: ${error.detail || error.error || JSON.stringify(error)}`);
     }
   } catch (err: any) {
     console.error('❌ Error en handleRegistrarAbono:', err);
