@@ -3367,10 +3367,10 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
       // ← ← ← PREVENIR EJECUCIÓN DUPLICADA EN STRICT MODE ← ← ←
     if (loading) {
         console.log('⏭️ [handleActualizarReciboConPayload] Ya hay una operación en curso, saltando');
-        return;
+        if (silentMode) throw new Error('Existe una operacion en curso'); return;
     }
 
-    if (!reciboId) return;
+    if (!reciboId) { if (silentMode) throw new Error('No se encontro el recibo'); return; }
     setLoading(true);
     
     try {
@@ -3490,6 +3490,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
         console.log('📡 Response body:', responseText);
 
         // 5. ÉXITO
+        if (!res.ok) { throw new Error('Error actualizando recibo (HTTP ' + res.status + '): ' + responseText); }
         const reciboActualizado = JSON.parse(responseText);
                  
           if (reciboActualizado.items && Array.isArray(reciboActualizado.items)) {
@@ -3536,6 +3537,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     detail: reciboActualizado
                 }));
             }
+        return reciboActualizado;
         } catch (err: any) {
             console.error('❌ Error actualizando recibo:', err);
             // ← ← ← NUEVO: Si es modo silencioso y falla, lanzamos el error para que lo capture quien llamó
@@ -5196,7 +5198,13 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     
                     let reciboFinalId = reciboId;
                     if (modoEdicion && reciboId) {
-                      await handleActualizarReciboConPayload(payloadBase, true); // true = silentMode
+                      const reciboActualizado = await handleActualizarReciboConPayload(payloadBase, true);
+                      if (!reciboActualizado?.id) throw new Error('No se pudo confirmar la actualizacion del recibo');
+                      const totalServidor = Number(reciboActualizado.total);
+                      if (!Number.isFinite(totalServidor) || Math.round(totalServidor * 100) !== Math.round(Number(total) * 100)) {
+                        throw new Error('El total guardado no coincide con el total del formulario. Verifica los valores antes de publicar.');
+                      }
+                      reciboFinalId = reciboActualizado.id;
                     } else {
                       const nuevoRecibo = await handleGuardarConPayload(payloadBase, true);
                       reciboFinalId = nuevoRecibo.id;
