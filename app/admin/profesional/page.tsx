@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { api } from '@/lib/api';
 import ProfessionalModal from '@/components/booking/ProfessionalModal';
 import PaymentMethodModal from '@/components/booking/PaymentMethodModal';
@@ -173,6 +173,12 @@ const getImageUrl = (imagenPath: string | null, imagenUrl?: string | null): stri
 };
 
 export default function ProfesionalPage() {
+  const solicitudPendienteRef = useRef<string | null>(null);
+  const propinaPendienteRef = useRef<string | null>(null);
+  const [pendienteRecibo, setPendienteRecibo] = useState(false);
+  const creandoReciboRef = useRef(false);
+  const operacionReciboRef = useRef<string | null>(null);
+  const [creandoRecibo, setCreandoRecibo] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('ventas');
   
   // ← Datos principales
@@ -720,24 +726,47 @@ export default function ProfesionalPage() {
     setItemParaProductos(null);
   };
 
+  const claveOperacion = () => {
+    const usuario = JSON.parse(localStorage.getItem('admin_user') || '{}');
+    if (!usuario.id) throw new Error('Usuario no identificado');
+    return 'dzsalon_recibo_pendiente_' + usuario.id;
+  };
+
+  useEffect(() => {
+    try {
+      const guardado = sessionStorage.getItem(claveOperacion());
+      if (guardado) {
+        const datos = JSON.parse(guardado);
+        operacionReciboRef.current = datos.id;
+        solicitudPendienteRef.current = datos.recibo;
+        propinaPendienteRef.current = datos.propina;
+        setPendienteRecibo(Boolean(datos.recibo));
+      }
+    } catch (error) { console.error(error); }
+  }, []);
+
   const handleCrearRecibo = async () => {
+    if (creandoReciboRef.current) return;
     // ← ← ← VALIDACIÓN: Verificar sesión de caja ← ← ←
-    if (!sesionActiva) {
+    if (!solicitudPendienteRef.current && !sesionActiva) {
       alert('⚠️ Debes abrir una sesión de caja antes de crear un recibo.');
       setActiveTab('caja');
       return;
     }
 
-    if (reciboItems.length === 0) {
+    if (!solicitudPendienteRef.current && reciboItems.length === 0) {
       alert('⚠️ Agrega al menos un servicio o producto');
       return;
     }
-    if (!clienteNombre.trim()) {
+    if (!solicitudPendienteRef.current && !clienteNombre.trim()) {
       alert('⚠️ Ingresa el nombre del cliente');
       return;
     }
 
     try {
+      creandoReciboRef.current = true;
+      setCreandoRecibo(true);
+      if (!operacionReciboRef.current) operacionReciboRef.current = crypto.randomUUID();
       const primerServicio = reciboItems.find(item => item.tipo === 'servicio');
       let horaFinBase = horaInicio;
       
@@ -777,6 +806,7 @@ export default function ProfesionalPage() {
       });
 
       const payloadRecibo = {
+        id_operacion: operacionReciboRef.current,
         tipo: 'venta',
         estado: 'borrador',
         subtotal: subtotal,
@@ -795,16 +825,32 @@ export default function ProfesionalPage() {
         items_data: itemsPayload,
       };
 
+      if (!solicitudPendienteRef.current) {
+        const reciboOriginal = JSON.stringify(payloadRecibo);
+        const propinaOriginal = propinaTotal > 0 && propinaDistribucion.length > 0 ? JSON.stringify({ monto_propina: propinaTotal, metodo: propinaMetodo, distribucion: propinaDistribucion.map(d => ({ profesional: d.profesionalId, monto: d.monto, porcentaje: d.porcentaje })) }) : null;
+        sessionStorage.setItem(claveOperacion(), JSON.stringify({ id: operacionReciboRef.current, recibo: reciboOriginal, propina: propinaOriginal }));
+        solicitudPendienteRef.current = reciboOriginal;
+        propinaPendienteRef.current = propinaOriginal;
+        setPendienteRecibo(true);
+      }
+
       const resRecibo = await fetch(`${apiUrl}/caja/recibos/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
-        body: JSON.stringify(payloadRecibo)
+        signal: AbortSignal.timeout(30000),
+        body: solicitudPendienteRef.current
       });
 
       if (!resRecibo.ok) {
+        if (resRecibo.status === 400) {
+          sessionStorage.setItem(claveOperacion(), JSON.stringify({ id: operacionReciboRef.current, recibo: null, propina: null }));
+          solicitudPendienteRef.current = null;
+          propinaPendienteRef.current = null;
+          setPendienteRecibo(false);
+        }
         const errorText = await resRecibo.text();
         let errorData;
         try { errorData = JSON.parse(errorText); } catch { errorData = { detail: errorText.substring(0, 200) }; }
@@ -813,23 +859,14 @@ export default function ProfesionalPage() {
 
       const reciboCreado = await resRecibo.json();
 
-      if (propinaTotal > 0 && propinaDistribucion.length > 0) {
-        await fetch(`${apiUrl}/caja/recibos/${reciboCreado.id}/distribuir-propina/`, {
+      if (propinaPendienteRef.current && reciboCreado.estado === 'borrador') {
+        const resPropina = await fetch(apiUrl + '/caja/recibos/' + reciboCreado.id + '/distribuir_propina/', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-          },
-          body: JSON.stringify({
-            monto_propina: propinaTotal,
-            metodo: propinaMetodo,
-            distribucion: propinaDistribucion.map(d => ({
-              profesional: d.profesionalId,
-              monto: d.monto,
-              porcentaje: d.porcentaje
-            }))
-          })
+          headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+          signal: AbortSignal.timeout(30000),
+          body: propinaPendienteRef.current
         });
+        if (!resPropina.ok) throw new Error('Recibo creado. Falta confirmar la distribucion de propinas. Reintenta la misma operacion.');
       }
 
       alert(`✅ Recibo ${reciboCreado.codigo_recibo} creado con citas agendadas`);
@@ -853,10 +890,18 @@ export default function ProfesionalPage() {
       setFechaCita(getFechaLocal());
       setHoraInicio(getHoraLocal());
       setNotasCliente('');
+      sessionStorage.removeItem(claveOperacion());
+      solicitudPendienteRef.current = null;
+      propinaPendienteRef.current = null;
+      operacionReciboRef.current = null;
+      setPendienteRecibo(false);
 
     } catch (err: any) {
       console.error('❌ [ProfesionalPage] Error creando recibo:', err);
       alert(`❌ Error: ${err.message}`);
+    } finally {
+      creandoReciboRef.current = false;
+      setCreandoRecibo(false);
     }
   };
 
@@ -891,6 +936,11 @@ export default function ProfesionalPage() {
   };
 
   const handleCancelar = () => {
+    if (creandoReciboRef.current) return;
+    if (operacionReciboRef.current) {
+      alert('Existe un recibo pendiente de confirmacion. Reintenta antes de cancelar.');
+      return;
+    }
     if (confirm('¿Estás seguro de cancelar? Se perderán todos los datos del recibo.')) {
       setReciboItems([]);
       setPropinaTotal(0);
@@ -1318,11 +1368,12 @@ export default function ProfesionalPage() {
                 </div>
 
                 {/* Acciones */}
+                {pendienteRecibo && <div className='p-3 bg-amber-900 text-amber-100 text-sm'>Existe un recibo pendiente. Pulsa Reintentar para recuperar la solicitud original. Los cambios del formulario no se aplicaran a esta operacion.</div>}
                 <div className="p-3 border-t border-gray-700 flex-shrink-0 flex gap-2">
-                  <button onClick={handleCancelar} className="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition-colors text-sm">❌ Cancelar</button>
+                  <button onClick={handleCancelar} disabled={creandoRecibo} className="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold transition-colors text-sm">❌ Cancelar</button>
                   <button
                     onClick={handleCrearRecibo} 
-                    disabled={reciboItems.length === 0 || !sesionActiva}
+                    disabled={creandoRecibo || (!pendienteRecibo && (reciboItems.length === 0 || !sesionActiva))}
                     className={`flex-1 py-2.5 rounded-lg font-semibold transition-colors text-sm flex items-center justify-center gap-2 ${
                       !sesionActiva 
                         ? 'bg-gray-600 text-gray-400 cursor-not-allowed' 
@@ -1340,7 +1391,7 @@ export default function ProfesionalPage() {
                     ) : (
                       <>
                         <span>✅</span>
-                        <span>Confirmar</span>
+                        <span>{creandoRecibo ? 'Procesando...' : pendienteRecibo ? 'Reintentar' : 'Confirmar'}</span>
                       </>
                     )}
                   </button>

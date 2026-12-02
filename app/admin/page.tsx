@@ -846,7 +846,7 @@ const handleCrearRecibo = async () => {
 
     // ← ← ← PASO 3: DISTRIBUIR PROPINA SI APLICA ← ← ←
     if (propinaTotal > 0 && propinaDistribucion.length > 0) {
-      await fetch(`${apiUrl}/caja/recibos/${reciboCreado.id}/distribuir-propina/`, {
+      await fetch(`${apiUrl}/caja/recibos/${reciboCreado.id}/distribuir_propina/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
