@@ -60,6 +60,7 @@ interface ValeEmpleado {
   metodo_pago_display?: string;
   session_caja?: number | null;
   notas?: string;
+  fecha_pago?: string | null;
 }
 
 // ← ← ← NUEVA INTERFAZ: Profesional (para select de vales) ← ← ←
