@@ -366,7 +366,7 @@ export default function CotizacionForm({
         throw new Error(errorData.detail || errorData.message || 'Error al guardar');
       }
 
-      alert(esEdicion ? '✅ Cotización actualizada exitosamente' : '✅ Cotización creada exitosamente');
+      /* Confirmacion exitosa omitida */;
       onSuccess();
     } catch (err: any) {
       console.error('❌ Error guardando:', err);

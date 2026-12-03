@@ -247,7 +247,7 @@ export default function ValesPage() {
         }
       }
       
-      alert(`✅ Vale ${valeCreado.codigo_vale} creado exitosamente\nMétodo: ${METODOS_PAGO_VALE.find(m => m.value === nuevoVale.metodo_pago)?.label}`);
+      /* Confirmacion exitosa omitida */;
       setShowCrearModal(false);
       setNuevoVale({ profesional: '', monto: '', session_caja: '', metodo_pago: 'efectivo', notas: '', notificar_whatsapp: false });
       setValidacionSaldo(null);
@@ -280,7 +280,7 @@ export default function ValesPage() {
         throw new Error(error.error || error.detail || 'Error cancelando vale');
       }
       
-      alert(`✅ Vale ${codigoVale} cancelado`);
+      /* Confirmacion exitosa omitida */;
       cargarVales();
       
     } catch (err: any) {
@@ -310,7 +310,7 @@ export default function ValesPage() {
         throw new Error(error.error || error.detail || 'Error pagando vale');
       }
       
-      alert(`✅ Vale ${codigoVale} marcado como pagado`);
+      /* Confirmacion exitosa omitida */;
       cargarVales();
       
     } catch (err: any) {
@@ -549,7 +549,7 @@ export default function ValesPage() {
                                       }
                                     });
                                     if (res.ok) {
-                                      alert('📱 Notificación enviada');
+                                      /* Confirmacion exitosa omitida */;
                                       cargarVales();
                                     }
                                   } catch (err) {

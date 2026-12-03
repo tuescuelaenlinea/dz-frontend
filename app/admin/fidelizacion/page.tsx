@@ -140,7 +140,7 @@ export default function FidelizacionPage() {
         const histRes = await fetchConAuth('/fidelizacion/historial/');
         setHistorial(histRes.results || []);
         
-        alert('✅ Mensaje generado y abierto en WhatsApp. El historial se ha actualizado.');
+        /* Confirmacion exitosa omitida */;
       } else {
         alert(`❌ Error: ${response.error || 'No se pudo generar el enlace'}`);
       }

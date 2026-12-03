@@ -232,7 +232,7 @@ export default function AdminCategoriasPage() {
         throw new Error(errorData.detail || errorData.nombre?.[0] || 'Error al guardar');
       }
 
-      alert(`✅ Categoría ${modoEdicion ? 'actualizada' : 'creada'} exitosamente`);
+      /* Confirmacion exitosa omitida */;
       setModalAbierto(false);
       cargarCategorias();
     } catch (err: any) {
@@ -262,7 +262,7 @@ export default function AdminCategoriasPage() {
         throw new Error(errorData.detail || 'Error al eliminar categoría');
       }
 
-      alert('✅ Categoría eliminada exitosamente');
+      /* Confirmacion exitosa omitida */;
       cargarCategorias();
     } catch (err: any) {
       console.error('❌ Error eliminando categoría:', err);

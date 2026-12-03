@@ -361,7 +361,7 @@ export default function AdminGaleriaPage() {
       }
       const data = await res.json();
       console.log('✅ Galería guardada:', data);
-      alert(`✅ Galería ${itemEditando ? 'actualizada' : 'creada'} exitosamente`);
+      /* Confirmacion exitosa omitida */;
       setModalAbierto(false);
       cargarGaleria();
     } catch (err: any) { console.error('❌ Error guardando galería:', err); alert(`❌ Error: ${err.message}`); }
@@ -373,7 +373,7 @@ export default function AdminGaleriaPage() {
     try {
       const res = await fetch(`${apiUrl}/galeria/${item.id}/`, { method: 'DELETE', headers: { 'Authorization': `Bearer ${token}` } });
       if (!res.ok) throw new Error('Error al eliminar');
-      alert('✅ Eliminada exitosamente');
+      /* Confirmacion exitosa omitida */;
       cargarGaleria();
     } catch (err: any) { console.error('Error eliminando:', err); alert(`❌ Error: ${err.message}`); }
   };

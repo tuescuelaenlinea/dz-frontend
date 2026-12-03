@@ -175,7 +175,7 @@ export default function CitaDetailAdminModal({
     });
     
     // ← CAMBIO: Alert simple + cerrar modal
-    alert(`✅ Precio actualizado a ${formatPrice(precioNum)}`);
+    /* Confirmacion exitosa omitida */;
     
     setEditandoPrecio(false);
     
@@ -288,7 +288,7 @@ export default function CitaDetailAdminModal({
         cliente_email: cita.cliente_email,
       });
       
-      alert(`✅ Cita ${nuevoEstado} exitosamente`);
+      /* Confirmacion exitosa omitida */;
       
       if (onCitaUpdated) {
         onCitaUpdated();

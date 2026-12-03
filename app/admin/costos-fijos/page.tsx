@@ -82,7 +82,7 @@ export default function CostosFijosPage() {
   const handleCrear = async (data: Partial<CostoFijoMensual>) => {
     try {
       await createCostoFijo(data);
-      alert('✅ Costo fijo creado exitosamente');
+      /* Confirmacion exitosa omitida */;
       setModalCrearOpen(false);
       cargarDatos();
     } catch (error: any) {
@@ -94,7 +94,7 @@ export default function CostosFijosPage() {
     if (!costoSeleccionado) return;
     try {
       await updateCostoFijo(costoSeleccionado.id, data);
-      alert('✅ Costo fijo actualizado');
+      /* Confirmacion exitosa omitida */;
       setModalEditarOpen(false);
       setCostoSeleccionado(null);
       cargarDatos();
@@ -107,7 +107,7 @@ export default function CostosFijosPage() {
     if (!confirm('¿Estás seguro de eliminar este costo fijo?')) return;
     try {
       await deleteCostoFijo(id);
-      alert('✅ Costo fijo eliminado');
+      /* Confirmacion exitosa omitida */;
       cargarDatos();
     } catch (error: any) {
       alert(`❌ Error: ${error.message}`);
@@ -121,7 +121,7 @@ export default function CostosFijosPage() {
     setLoadingAction(id);
     try {
       await marcarComoPagado(id, data);
-      alert('✅ Costo marcado como pagado');
+      /* Confirmacion exitosa omitida */;
       setModalPagadoOpen(false);
       setCostoSeleccionado(null);
       cargarDatos();
@@ -139,7 +139,7 @@ export default function CostosFijosPage() {
     setLoadingAction(id);
     try {
       await proyectarCosto(id, data);
-      alert('✅ Proyección creada exitosamente');
+      /* Confirmacion exitosa omitida */;
       setModalProyeccionOpen(false);
       setCostoSeleccionado(null);
       cargarDatos();

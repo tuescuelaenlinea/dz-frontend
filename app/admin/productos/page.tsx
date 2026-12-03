@@ -175,7 +175,7 @@ export default function AdminProductosPage() {
       // Seleccionar automáticamente la nueva línea en el formulario de producto
       setFormData(prev => ({ ...prev, linea: nuevaLinea.id.toString() }));
       
-      alert('✅ Línea creada exitosamente');
+      /* Confirmacion exitosa omitida */;
       setModalLineaAbierto(false);
       setLineaFormData({ nombre: '', descripcion: '', activo: true });
       
@@ -328,7 +328,7 @@ export default function AdminProductosPage() {
         throw new Error(error.detail || error.error || 'Error al guardar');
       }
 
-      alert(`✅ Producto ${editandoId ? 'actualizado' : 'creado'} exitosamente`);
+      /* Confirmacion exitosa omitida */;
       setModalProductoAbierto(false);
       cargarProductos();
       
@@ -358,7 +358,7 @@ export default function AdminProductosPage() {
         throw new Error('Error al eliminar');
       }
 
-      alert('✅ Producto eliminado exitosamente');
+      /* Confirmacion exitosa omitida */;
       cargarProductos();
       
     } catch (err: any) {

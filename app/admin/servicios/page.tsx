@@ -349,7 +349,7 @@ export default function AdminServiciosPage() {
         throw new Error(errorData.detail || errorData.nombre?.[0] || 'Error al guardar');
       }
 
-      alert(`✅ Servicio ${modoEdicion ? 'actualizado' : 'creado'} exitosamente`);
+      /* Confirmacion exitosa omitida */;
       setModalAbierto(false);
       cargarServicios();
     } catch (err: any) {
@@ -380,7 +380,7 @@ export default function AdminServiciosPage() {
         throw new Error('Error al eliminar servicio');
       }
 
-      alert('✅ Servicio eliminado exitosamente');
+      /* Confirmacion exitosa omitida */;
       cargarServicios();
     } catch (err: any) {
       console.error('Error eliminando servicio:', err);

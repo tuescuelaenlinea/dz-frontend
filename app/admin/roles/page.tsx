@@ -102,7 +102,7 @@ export default function RolesPage() {
         throw new Error(err.detail || JSON.stringify(err));
       }
 
-      alert(`✅ Rol ${rolEditando ? 'actualizado' : 'creado'} exitosamente`);
+      /* Confirmacion exitosa omitida */;
       setModalOpen(false);
       setRolEditando(null);
       setFormData({ codigo: '', nombre: '', descripcion: '', color: '#3B82F6', es_sistema: false });
@@ -132,7 +132,7 @@ export default function RolesPage() {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
-        alert('✅ Rol eliminado');
+        /* Confirmacion exitosa omitida */;
         cargarRoles();
       } else {
         const err = await res.json();

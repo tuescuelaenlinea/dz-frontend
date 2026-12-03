@@ -450,7 +450,7 @@ const handlePrecioChange = (value: string) => {
 
       // ← 3. Notificar éxito y recargar
       console.log('✅ [EditCitaModal] Cita y productos guardados');
-      alert(`✅ Cita ${cita?.id ? 'actualizada' : 'creada'} exitosamente`);
+      /* Confirmacion exitosa omitida */;
       onCitaUpdated(citaActualizada);
       onClose();
       

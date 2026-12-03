@@ -869,7 +869,7 @@ export default function ProfesionalPage() {
         if (!resPropina.ok) throw new Error('Recibo creado. Falta confirmar la distribucion de propinas. Reintenta la misma operacion.');
       }
 
-      alert(`✅ Recibo ${reciboCreado.codigo_recibo} creado con citas agendadas`);
+      /* Confirmacion exitosa omitida */;
 
       setActiveTab('caja');
 

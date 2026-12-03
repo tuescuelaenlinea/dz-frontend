@@ -144,7 +144,7 @@ export default function AdminCitasPage() {
         throw new Error(errorData.detail || 'Error al actualizar estado');
       }
 
-      alert(`✅ Cita ${nuevoEstado} exitosamente`);
+      /* Confirmacion exitosa omitida */;
       cargarCitas();
       setModalAbierto(false);
     } catch (err: any) {

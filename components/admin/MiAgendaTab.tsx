@@ -529,7 +529,7 @@ useEffect(() => {
       }
 
       await cargarDatos();
-      alert('✅ Productos actualizados');
+      /* Confirmacion exitosa omitida */;
       
     } catch (err) {
       console.error('❌ Error guardando productos:', err);
@@ -744,7 +744,7 @@ useEffect(() => {
             ? { ...c, metodo_pago: metodoPagoValue, estado: 'completada', pago_estado: 'pagado' }
             : c
         ));
-        alert(`✅ Pago registrado: ${metodo.banco}`);
+        /* Confirmacion exitosa omitida */;
       }
     } catch (err: any) {
       console.error('❌ ERROR:', err);

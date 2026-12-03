@@ -833,13 +833,13 @@ const handleCrearNuevaComision = async () => {
     const nuevaComision = await res.json();
     console.log('✅ [PlanReferido] Comisión creada:', nuevaComision);
 
-    alert(
-      `✅ Comisión de referido creada exitosamente\n` +
-      `• Referente: ${nuevaComision.referente_nombre}\n` +
-      `• Referido: ${nuevaComision.referido_nombre}\n` +
-      `• % Comisión: ${nuevaComision.porcentaje_comision}%\n` +
-      `• Valor recibo: ${formatMoney(parseFloat(nuevaComision.valor_recibo_referido))}`
-    );
+      /* Confirmacion exitosa omitida */;
+
+
+
+
+
+
 
     // Cerrar modales
     setShowReferidoPorModal(false);
@@ -926,12 +926,12 @@ const handleAplicarComisionAServicio = async () => {
 
     setBadgesReferido(prev => [...prev, nuevoBadge]);
 
-    alert(
-      `✅ Comisión aplicada exitosamente\n` +
-      `• ${nuevoBadge.porcentaje}% sobre "${servicioSeleccionadoParaAplicar.descripcion}"\n` +
-      `• Descuento: ${formatMoney(resultado.descuento_calculado)}\n` +
-      `• Nuevo total del recibo: ${formatMoney(resultado.recibo_actualizado.total)}`
-    );
+      /* Confirmacion exitosa omitida */;
+
+
+
+
+
 
     // Recargar el recibo para actualizar totales
     if (reciboId) {
@@ -1002,7 +1002,7 @@ const handleLiberarComision = async (planId: number) => {
     // Quitar badge
     setBadgesReferido(prev => prev.filter(b => b.planId !== planId));
 
-    alert(`✅ Comisión liberada\n• Descuento restado: ${formatMoney(resultado.descuento_restituido)}`);
+    /* Confirmacion exitosa omitida */;
 
     // Recargar el recibo
     if (reciboId) {
@@ -1349,7 +1349,7 @@ const handleRegistrarMovimientoOperativo = async () => {
         // ← ← ← FIN NUEVA LÓGICA DE COSTOS FIJOS ← ← ←
 
         // ← ← ← ÉXITO ← ← ←
-        alert(`✅ ${tipoRecibo === 'entrada' ? 'Ingreso' : 'Gasto'} registrado exitosamente\nRecibo: ${reciboCreado.codigo_recibo}\nTotal: ${formatMoney(parseFloat(reciboCreado.total))}`);
+        /* Confirmacion exitosa omitida */;
 
         // Disparar evento para refrescar la página de caja
         window.dispatchEvent(new CustomEvent('reciboCreado', {
@@ -2895,14 +2895,14 @@ const handleAbrirModalAbono = async () => {
             try {
               const distResult = JSON.parse(responseText);
               console.log('✅ Propina distribuida:', distResult);
-              alert(`✅ Propina de ${formatMoney(propinaTotal)} distribuida a ${distribucionActual.length} profesional(es)`);
+              /* Confirmacion exitosa omitida */;
             } catch {
               console.log('✅ Propina distribuida (respuesta no JSON)');
             }
           }
         }
           
-        alert(`✅ Recibo ${reciboActualizado.codigo_recibo} publicado exitosamente`);
+        /* Confirmacion exitosa omitida */;
         
         onReciboActualizado?.(reciboActualizado);
         handleClose();
@@ -2947,7 +2947,7 @@ const handleAbrirModalAbono = async () => {
       }
 
       const resultado = await res.json();
-      alert(`✅ Abono registrado exitosamente\nRecibo: ${resultado.recibo_abono.codigo_recibo}\nSaldo restante: ${formatMoney(resultado.recibo_saldo_actualizado.total)}`);
+      /* Confirmacion exitosa omitida */;
       
       // Recargar datos del recibo actualizado
       setMontoAbono('');
@@ -2983,7 +2983,7 @@ const handleEliminarAbono = async (abonoId: number) => {
     });
     
     if (res.ok) {
-      alert('✅ Abono eliminado exitosamente');
+      /* Confirmacion exitosa omitida */;
       // ← ← ← Recargar resumen de abonos para actualizar saldos ← ← ←
       if (reciboId) {
         await cargarResumenAbonos(reciboId);
@@ -3054,7 +3054,7 @@ const handleRegistrarAbono = async () => {
     });
     
     if (res.ok) {
-      alert(`✅ Abono ${isEditing ? 'actualizado' : 'registrado'} exitosamente`);
+      /* Confirmacion exitosa omitida */;
       // ← ← ← Limpiar estado de edición y recargar ← ← ←
       setAbonoEditandoId(null);
       await cargarResumenAbonos(reciboId);
@@ -3224,7 +3224,7 @@ if (metodoPago === 'pendiente') {
       }
 
             // 🔍 EN handleGuardar (al final, antes de handleClose):
-      alert(`✅ Recibo ${reciboCreado.codigo_recibo} guardado como borrador`);
+      /* Confirmacion exitosa omitida */;
       onReciboCreado?.(reciboCreado);
 
       // ← ← ← NUEVO: Forzar refresco en el padre con caché deshabilitado
@@ -3300,7 +3300,7 @@ const handleGuardarConPayload = async (payloadBase: any, skipClose: boolean = fa
     console.log('✅ [handleGuardarConPayload] Respuesta exitosa del backend:', reciboCreado.codigo_recibo);
 
     if (reciboCreado.nuevo_borrador_id) {
-      alert(`✅ Abono registrado\nSaldo restante: ${formatMoney(parseFloat(reciboCreado.saldo_restante))}`);
+      /* Confirmacion exitosa omitida */;
       setReciboId(reciboCreado.nuevo_borrador_id);
       await cargarReciboParaEditar();
       return reciboCreado; // ← ← ← RETORNAR
@@ -3322,7 +3322,7 @@ const handleGuardarConPayload = async (payloadBase: any, skipClose: boolean = fa
     }
     
     if (!skipClose) {
-      alert(`✅ Recibo ${reciboCreado.codigo_recibo} publicado`);
+      /* Confirmacion exitosa omitida */;
       onReciboCreado?.(reciboCreado);
       handleClose();
     }
@@ -3532,7 +3532,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
 
            // ← ← ← NUEVO: Solo mostrar alertas y disparar eventos si NO es modo silencioso
             if (!silentMode) {
-                alert(`✅ Recibo ${reciboActualizado.codigo_recibo} actualizado`);
+                /* Confirmacion exitosa omitida */;
                 if (onReciboActualizado) {
                     onReciboActualizado(reciboActualizado);
                 }
@@ -5251,7 +5251,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       }
                     }
                     
-                    alert('✅ Recibo publicado exitosamente');
+                    /* Confirmacion exitosa omitida */;
                     
                     // ← ← ← Abrir modal de Próximas Citas Sugeridas si hay citas vinculadas ← ← ←
                     // ← ← ← NUEVO: Verificar configuración antes de mostrar modal de próxima cita ← ← ←
@@ -5924,7 +5924,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
             }
             
             // Mostrar confirmación
-            alert(`✅ Pago procesado. Recibo: ${reciboCodigo}`);
+            /* Confirmacion exitosa omitida */;
             
             // Cerrar modal de comisiones
             if (onModalComisionesClose) {

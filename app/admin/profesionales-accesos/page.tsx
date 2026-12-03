@@ -186,7 +186,7 @@ const handleSubmit = async (e: React.FormEvent) => {
     const data = await res.json();
     console.log('✅ Respuesta exitosa:', data);
 
-    alert(`✅ Acceso ${accesoEditando ? 'actualizado' : 'creado'} exitosamente`);
+    /* Confirmacion exitosa omitida */;
     setModalOpen(false);
     setAccesoEditando(null);
     setFormData({ profesional: '', user: '', rol: '', fecha_expiracion: '', notas: '' });
@@ -212,7 +212,7 @@ const handleSubmit = async (e: React.FormEvent) => {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
-        alert('✅ Acceso revocado');
+        /* Confirmacion exitosa omitida */;
         cargarDatos();
       }
     } catch (err: any) {

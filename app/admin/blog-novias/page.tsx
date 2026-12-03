@@ -363,7 +363,7 @@ export default function AdminBlogNovias() {
         console.log('✅ Blog guardado:', data);
         
         // ← ← ← NUEVO: Mostrar mensaje y redirigir a la página pública ← ← ←
-        alert('✅ Blog guardado exitosamente. Redirigiendo a la página pública...');
+        /* Confirmacion exitosa omitida */;
         
         // Esperar 500ms para que el usuario vea el mensaje antes de redirigir
         setTimeout(() => {

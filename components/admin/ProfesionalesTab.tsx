@@ -553,7 +553,7 @@ const handleOpenProductosModal = async (cita: Cita) => {
 
       // Recargar datos
       await cargarDatos();
-      alert('✅ Productos actualizados');
+      /* Confirmacion exitosa omitida */;
       
     } catch (err) {
       console.error('❌ Error guardando productos:', err);
@@ -725,7 +725,7 @@ const handleOpenProductosModal = async (cita: Cita) => {
             : c
         ));
         
-        alert(`✅ Pago registrado: ${metodo.banco}`);
+        /* Confirmacion exitosa omitida */;
       }
       
     } catch (err: any) {

@@ -108,7 +108,7 @@ export default function ConfigurarModulosPage() {
         throw new Error(err.detail || 'Error guardando permisos');
       }
 
-      alert('✅ Permisos de módulos actualizados exitosamente');
+      /* Confirmacion exitosa omitida */;
     } catch (err: any) {
       alert(`❌ Error: ${err.message}`);
     } finally {

@@ -49,7 +49,7 @@ export default function ConfiguracionValoracion({ config, onSave, saving }: Prop
     setSeccionesExpandidas(nuevasExpandidas);
     
     setModalOpen(false);
-    toast.success('✅ Sección agregada. Completa los campos.');
+      /* Confirmacion exitosa omitida */;
   };
 
   const actualizarSeccion = (index: number, seccion: ValoracionSeccion) => {
@@ -70,7 +70,7 @@ export default function ConfiguracionValoracion({ config, onSave, saving }: Prop
       nuevasExpandidas.delete(index);
       setSeccionesExpandidas(nuevasExpandidas);
       
-      toast.success('🗑️ Sección eliminada');
+      /* Confirmacion exitosa omitida */;
     }
   };
 
@@ -112,10 +112,10 @@ export default function ConfiguracionValoracion({ config, onSave, saving }: Prop
       // ← ← ← CLAVE: Esperar la respuesta y capturar errores
       await onSave(configLocal);
       
-      toast.success('✅ Configuración guardada exitosamente', {
-        id: toastId,
-        duration: 3000,
-      });
+      toast.dismiss(toastId);
+
+
+
       
       // Colapsar todas las secciones después de guardar
       setSeccionesExpandidas(new Set());

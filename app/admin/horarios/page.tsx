@@ -481,7 +481,7 @@ const guardarCambiosDia = async () => {
     console.log('✅ Proceso completado');
     console.log('===============================\n');
     
-    alert(`✅ Horario del ${diasSemanaLista.find(d => d.value === dia)?.label} actualizado\n\n📊 Rangos creados: ${rangos.length}\n⏰ Horas activas: ${horasActivas.length}`);
+    /* Confirmacion exitosa omitida */;
     
     setModalEditarDiaAbierto(false);
     await cargarHorarios();
@@ -624,7 +624,7 @@ const toggleTodosDiasCreacion = (activo: boolean) => {
       }
     }
 
-    alert(`✅ Horario ${modoEdicion ? 'actualizado' : 'creado'} exitosamente en ${diasFinales.length} día(s)`);
+    /* Confirmacion exitosa omitida */;
     setModalAbierto(false);
     cargarHorarios();
     
@@ -656,7 +656,7 @@ const toggleTodosDiasCreacion = (activo: boolean) => {
         throw new Error('Error al eliminar horario');
       }
 
-      alert('✅ Horario eliminado exitosamente');
+      /* Confirmacion exitosa omitida */;
       cargarHorarios();
     } catch (err: any) {
       console.error('Error eliminando horario:', err);

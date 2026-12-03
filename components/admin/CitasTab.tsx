@@ -510,7 +510,7 @@ const handleMetodoPagoSelected = async (metodo: MetodoPago) => {
     ));
     
     console.log('✅ [EditCitaModal] Pago registrado exitosamente');
-    alert(`✅ Pago registrado: ${metodo.banco}\nCita completada`);
+    /* Confirmacion exitosa omitida */;
     
   } catch (err: any) {
     console.error('❌ [EditCitaModal] ERROR:', err);

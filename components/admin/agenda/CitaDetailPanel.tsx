@@ -607,7 +607,7 @@ export default function CitaDetailPanel({
 
       if (res.ok) {
         console.log("✅ [handleEliminarCita] 6. Eliminación exitosa. Cerrando panel...");
-        alert('✅ Cita eliminada exitosamente');
+        /* Confirmacion exitosa omitida */;
         if (onCitaEliminada) {
           onCitaEliminada(); // Avisa al padre para que recargue la agenda
         }

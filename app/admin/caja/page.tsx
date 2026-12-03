@@ -931,7 +931,7 @@ const reabrirSesion = async (sesion: CajaSession) => {
       throw new Error(error.detail || 'Error al reabrir sesión');
     }
     
-    alert('✅ Sesión reabierta exitosamente');
+    /* Confirmacion exitosa omitida */;
     
     // Cerrar modal de historial
     setModalHistorialOpen(false);
@@ -1014,7 +1014,7 @@ const cancelarCitasHuerfanas = async () => {
   }
 
   if (exitosas > 0) {
-    alert(`✅ Se cancelaron ${exitosas} cita(s) exitosamente.`);
+    /* Confirmacion exitosa omitida */;
     // Limpiar de la lista visual
     setCitasHuerfanas(prev => prev.filter(c => !citasParaCancelar.has(c.id)));
     setCitasParaCancelar(new Set());
@@ -1528,7 +1528,7 @@ const crearRecibosParaHuerfanas = async () => {
     
     // Mostrar resumen
     if (exitosas > 0) {
-      alert(`✅ Se crearon ${exitosas} recibo(s) agrupado(s) exitosamente.`);
+      /* Confirmacion exitosa omitida */;
       await cargarRecibosRecientes(sessionActiva?.id || null, true, Date.now());
       await cargarVales();
     }
@@ -1719,13 +1719,13 @@ const handleAbrirModalComisiones = () => {
       const resultado = await resPublicar.json();
       
       // 5. Éxito: mostrar confirmación
-      alert(`✅ Recibo ${resultado.recibo.codigo_recibo} publicado exitosamente`);
+      /* Confirmacion exitosa omitida */;
       
       // 6. Actualizar UI: recargar lista de recibos
       await cargarRecibosRecientes();
       
           // 6. Éxito: mostrar confirmación
-      alert(`✅ Recibo ${resultado.recibo.codigo_recibo} publicado exitosamente`);
+      /* Confirmacion exitosa omitida */;
       
       // ← ← ← CLAVE: Forzar recarga EXPLÍCITA con sesión actual
       // No confiar en el useEffect, pasar sessionId directamente
@@ -2221,7 +2221,7 @@ if (sessionId) {
         }
       }
       
-      alert(`✅ Vale ${valeCreado.codigo_vale} creado exitosamente`);
+      /* Confirmacion exitosa omitida */;
       // ← ← ← NUEVO: Disparar evento para que otros componentes se actualicen ← ← ←
       
       window.dispatchEvent(new CustomEvent('valeCreado', {
@@ -2292,7 +2292,7 @@ const handleCrearValeNomina = async () => {
     }
     
     const valeCreado = await res.json();
-    alert(`✅ Vale de nómina ${valeCreado.codigo_vale} creado exitosamente`);
+    /* Confirmacion exitosa omitida */;
     
     // Resetear estado
     setModalNuevoValeNominaOpen(false);
@@ -2339,7 +2339,7 @@ const handleCrearValeNomina = async () => {
         throw new Error(error.error || error.detail || 'Error cancelando vale');
       }
       
-      alert(`✅ Vale ${vale.codigo_vale} cancelado`);
+      /* Confirmacion exitosa omitida */;
       cargarVales();
       
     } catch (err: any) {
@@ -2388,13 +2388,13 @@ const handleEliminarVale = async (vale: ValeEmpleado) => {
     
     if (res.ok) {
       const resultado = await res.json();
-      alert(
-        `✅ Vale eliminado completamente\n\n` +
-        `Vale: ${resultado.eliminado.vale.codigo}\n` +
-        `Recibo: ${resultado.eliminado.recibo?.codigo || 'N/A'}\n` +
-        `Pagos eliminados: ${resultado.eliminado.pagos_eliminados.length}\n` +
-        `Items eliminados: ${resultado.eliminado.items_eliminados}`
-      );
+      /* Confirmacion exitosa omitida */;
+
+
+
+
+
+
       
       // Recargar datos
       await cargarVales();
@@ -2437,7 +2437,7 @@ const handleEliminarVale = async (vale: ValeEmpleado) => {
         throw new Error(error.error || error.detail || 'Error pagando vale');
       }
       
-      alert(`✅ Vale ${vale.codigo_vale} marcado como pagado`);
+      /* Confirmacion exitosa omitida */;
       cargarVales();
       
     } catch (err: any) {
@@ -2458,7 +2458,7 @@ const handleEliminarVale = async (vale: ValeEmpleado) => {
       });
       
       if (res.ok) {
-        alert('📱 Notificación WhatsApp enviada');
+        /* Confirmacion exitosa omitida */;
         cargarVales();
       } else {
         const error = await res.json();
@@ -2494,7 +2494,7 @@ const handleEliminarVale = async (vale: ValeEmpleado) => {
         const data = await res.json();
         setSessionActiva(data);
         setModalAbrirCajaOpen(false);
-        alert('✅ Caja abierta exitosamente');
+        /* Confirmacion exitosa omitida */;
         cargarDatosCaja();
       } else {
         const error = await res.json();
@@ -4531,7 +4531,7 @@ const formatDate = (dateStr: string): string => {
           // Recargar datos relevantes
           cargarDatosCaja();
           // Mostrar confirmación con datos del recibo
-          alert(`✅ Pago procesado. Recibo: ${reciboCodigo || 'N/A'}`);  // ← ← ← CORREGIDO: reciboCodigo es string
+          /* Confirmacion exitosa omitida */;
           setModalComisionesOpen(false);
           setProfesionalSeleccionado(null);
         }}

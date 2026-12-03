@@ -562,7 +562,7 @@ const guardarProfesional = async () => {
     const result = await res.json();
     console.log('✅ Profesional guardado exitosamente:', result);
     
-    alert(`✅ Profesional ${modoEdicion ? 'actualizado' : 'creado'} exitosamente`);
+    /* Confirmacion exitosa omitida */;
     setModalAbierto(false);
     cargarProfesionales();
     
@@ -633,7 +633,7 @@ const guardarProfesional = async () => {
         });
       }
       
-      alert(`✅ Servicios actualizados exitosamente\n\n📊 Servicios guardados: ${serviciosSeleccionados.length}`);
+      /* Confirmacion exitosa omitida */;
       setModalServiciosAbierto(false);
       cargarProfesionales();
       
@@ -663,7 +663,7 @@ const guardarProfesional = async () => {
         throw new Error('Error al eliminar profesional');
       }
 
-      alert('✅ Profesional eliminado exitosamente');
+      /* Confirmacion exitosa omitida */;
       cargarProfesionales();
     } catch (err: any) {
       console.error('Error eliminando profesional:', err);

@@ -259,7 +259,7 @@ export default function FidelizacionTab() {
 
       const data = await response.json();
       setConfig(data);
-      alert('✅ Configuración guardada exitosamente');
+      /* Confirmacion exitosa omitida */;
       setConfigModalOpen(false);
     } catch (error) {
       console.error('❌ Error guardando configuración:', error);
@@ -363,7 +363,7 @@ export default function FidelizacionTab() {
         const histRes = await fetchConAuth('/fidelizacion/historial/');
         setHistorial(histRes.results || []);
         
-        alert('✅ Mensaje generado y abierto en WhatsApp.');
+        /* Confirmacion exitosa omitida */;
         setModalOpen(false);
         setSelectedCliente(null);
       } else {

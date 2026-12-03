@@ -481,14 +481,14 @@ ${notasPago ? `📝 Notas: ${notasPago}` : ''}`;
         const data = result.data;
         
         // ← ← ← MENSAJE DE ÉXITO DETALLADO
-        const successMessage = `✅ Pago procesado exitosamente
-        
-🧾 Recibo: ${data.recibo_codigo}
-💵 Monto neto: ${formatMoney(data.monto_neto)}
-💳 Método: ${data.metodo_pago || metodoLabel}
-📋 Comisiones pagadas: ${data.comisiones_pagadas || comisionesValidas.length}`;
-        
-        alert(successMessage);
+      /* Confirmacion exitosa omitida */;
+
+
+
+
+
+
+
         
         // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
         // ← ← ← CLAVE: onPagoExitoso es OPCIONAL - usar optional chaining

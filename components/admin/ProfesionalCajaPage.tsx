@@ -527,7 +527,7 @@ const cargarVales = async () => {
           console.warn('⚠️ No se pudo enviar notificación WhatsApp');
         }
       }
-      alert(`✅ Vale ${valeCreado.codigo_vale} creado exitosamente`);
+      /* Confirmacion exitosa omitida */;
       setModalNuevoValeOpen(false);
       setNuevoVale({
         profesional: '',
@@ -565,7 +565,7 @@ const cargarVales = async () => {
         const error = await res.json();
         throw new Error(error.error || error.detail || 'Error cancelando vale');
       }
-      alert(`✅ Vale ${vale.codigo_vale} cancelado`);
+      /* Confirmacion exitosa omitida */;
       cargarVales();
     } catch (err: any) {
       console.error('❌ Error cancelando vale:', err);
@@ -590,7 +590,7 @@ const cargarVales = async () => {
         const error = await res.json();
         throw new Error(error.error || error.detail || 'Error pagando vale');
       }
-      alert(`✅ Vale ${vale.codigo_vale} marcado como pagado`);
+      /* Confirmacion exitosa omitida */;
       cargarVales();
       cargarDatos();
     } catch (err: any) {
@@ -610,7 +610,7 @@ const cargarVales = async () => {
         }
       });
       if (res.ok) {
-        alert('📱 Notificación WhatsApp enviada');
+        /* Confirmacion exitosa omitida */;
         cargarVales();
       } else {
         const error = await res.json();

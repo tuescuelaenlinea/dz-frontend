@@ -347,7 +347,7 @@ export default function ReciboImpresionModal({
         });
 
         if (res.ok) {
-          alert('✅ Enviado a impresión térmica exitosamente');
+          /* Confirmacion exitosa omitida */;
           onClose(); // Opcional: cerrar el modal después de imprimir
         } else {
           const errorData = await res.json().catch(() => ({}));

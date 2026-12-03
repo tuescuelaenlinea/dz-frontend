@@ -250,7 +250,7 @@ export default function PublicidadPage() {
               
               imagenAEnviar = await compressImage(imagenAEnviar, 1.5);
               
-              alert('✅ Imagen optimizada exitosamente');
+              /* Confirmacion exitosa omitida */;
               // ← ← ← CLAVE: Usar la variable local (nunca es null) ← ← ←
               console.log(`✅ Imagen optimizada: ${(tamanoOriginal / 1024 / 1024).toFixed(2)}MB → ${(imagenAEnviar.size / 1024 / 1024).toFixed(2)}MB`);
             } catch (err) {
@@ -328,7 +328,7 @@ export default function PublicidadPage() {
         const data = await response.json();
         console.log('✅ Publicidad guardada exitosamente:', data);
         
-        alert(`✅ Publicidad ${editingId ? 'actualizada' : 'creada'} exitosamente`);
+        /* Confirmacion exitosa omitida */;
         setShowModal(false);
         cargarPublicidades();
       } else {
@@ -387,7 +387,7 @@ export default function PublicidadPage() {
       });
 
       if (res.ok) {
-        alert('✅ Publicidad eliminada');
+        /* Confirmacion exitosa omitida */;
         cargarPublicidades();
       }
     } catch (err) {

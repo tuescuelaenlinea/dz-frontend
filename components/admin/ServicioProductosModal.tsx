@@ -129,7 +129,7 @@ export default function ServicioProductosModal({
       });
 
       if (res.ok) {
-        alert('✅ Producto preestablecido agregado');
+        /* Confirmacion exitosa omitida */;
         setProductoSeleccionado(null);
         setCantidad(1);
         setPrecioUnitario('');
@@ -169,7 +169,7 @@ export default function ServicioProductosModal({
       );
 
       if (res.ok) {
-        alert('✅ Producto eliminado');
+        /* Confirmacion exitosa omitida */;
         cargarProductosPreestablecidos();
         onProductosUpdated?.();
       } else {

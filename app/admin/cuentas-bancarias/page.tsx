@@ -135,7 +135,7 @@ export default function AdminCuentasBancariasPage() {
         throw new Error(errorData.detail || errorData.numero_cuenta?.[0] || 'Error al guardar');
       }
 
-      alert(`✅ Cuenta ${cuentaEditando ? 'actualizada' : 'creada'} exitosamente`);
+      /* Confirmacion exitosa omitida */;
       setModalAbierto(false);
       cargarCuentas();
     } catch (err: any) {
@@ -164,7 +164,7 @@ export default function AdminCuentasBancariasPage() {
         throw new Error('Error al eliminar cuenta');
       }
 
-      alert('✅ Cuenta eliminada exitosamente');
+      /* Confirmacion exitosa omitida */;
       cargarCuentas();
     } catch (err: any) {
       console.error('Error eliminando cuenta:', err);

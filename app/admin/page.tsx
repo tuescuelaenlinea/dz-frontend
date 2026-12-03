@@ -865,7 +865,7 @@ const handleCrearRecibo = async () => {
     }
 
     // ← ← ← MENSAJE FINAL SIMPLIFICADO ← ← ←
-    alert(`✅ Recibo ${reciboCreado.codigo_recibo} creado con citas agendadas`);
+    /* Confirmacion exitosa omitida */;
 
     // ← ← ← REDIRIGIR A CAJA ← ← ←
     setActiveTab('caja');

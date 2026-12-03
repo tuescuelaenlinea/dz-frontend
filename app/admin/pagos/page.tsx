@@ -163,7 +163,7 @@ const getCorrectUrl = (url: string | null | undefined): string | null => {
         throw new Error(errorData.detail || 'Error al actualizar');
       }
 
-      alert('✅ Pago actualizado exitosamente');
+      /* Confirmacion exitosa omitida */;
       setModalAbierto(false);
       cargarPagos();
     } catch (err: any) {
