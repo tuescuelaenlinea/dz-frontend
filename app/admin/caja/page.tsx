@@ -2017,7 +2017,7 @@ const cargarRecibosRecientes = async (
 // 🔁 REEMPLAZAR la función cargarVales completa:
 const cargarVales = async (sessionIdExplicito?: number | null) => {
   console.log('🔄 [cargarVales] Recibido sessionIdExplicito:', sessionIdExplicito);
-  setLoadingVales(true);
+  setLoadingVales(true); let valesSesionActuales: ValeEmpleado[] = [];
   try {
     // ← ← ← PRIORIDAD: Usar ID explícito si se proporciona
     const sessionId = sessionIdExplicito ?? sesionSeleccionada?.id ?? sessionActiva?.id;
@@ -2034,7 +2034,7 @@ if (sessionId) {
     });
     if (resSesion.ok) {
         const data = await resSesion.json();
-        setValesSesion(Array.isArray(data) ? data : (data.results || []));
+        valesSesionActuales = (Array.isArray(data) ? data : (data.results || [])).filter((v: ValeEmpleado) => v.estado === 'registrado' && !v.fecha_pago); setValesSesion(valesSesionActuales);
     } else {
         setValesSesion([]);
     }
@@ -2058,7 +2058,7 @@ if (sessionId) {
         // 1. NO están ya en la sesión actual
         // 2. Tienen estado 'registrado'
         // 3. NO tienen fecha_pago (doble verificación de seguridad)
-        const idsEnSesion = new Set(valesSesion.map(v => v.id));
+        const idsEnSesion = new Set(valesSesionActuales.map(v => v.id));
         const pendientesFiltrados = todosPendientes.filter((v: ValeEmpleado) => {
             const noEstaEnSesion = !idsEnSesion.has(v.id);
             const esRegistrado = v.estado === 'registrado';

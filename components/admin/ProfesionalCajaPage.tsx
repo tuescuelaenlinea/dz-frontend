@@ -336,7 +336,7 @@ useEffect(() => {
   // ← Cargar vales (sesión + pendientes)
   // ← ← ← FUNCIÓN: Cargar vales (SOLO del profesional logueado) ← ← ←
 const cargarVales = async () => {
-  setLoadingVales(true);
+  setLoadingVales(true); let valesSesionActuales: ValeEmpleado[] = [];
   try {
     const sessionId = sessionActiva?.id;
     console.log('🎫 [cargarVales] sessionId:', sessionId);
@@ -373,14 +373,14 @@ const cargarVales = async () => {
 
     // ← ← ← CARGAR VALES DE LA SESIÓN (SOLO del profesional logueado) ← ← ←
     if (sessionId) {
-      const urlSesion = `${apiUrl}/caja/vales/?session_caja=${sessionId}&profesional=${profesionalId}&ordering=-fecha&limit=50`;
+      const urlSesion = `${apiUrl}/caja/vales/?session_caja=${sessionId}&profesional=${profesionalId}&estado=registrado&ordering=-fecha&limit=50`;
       console.log('📡 Fetch vales de sesión:', urlSesion);
       const resSesion = await fetch(urlSesion, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
       if (resSesion.ok) {
         const data = await resSesion.json();
-        setValesSesion(Array.isArray(data) ? data : (data.results || []));
+        valesSesionActuales = (Array.isArray(data) ? data : (data.results || [])).filter((v: ValeEmpleado) => v.estado === 'registrado' && !v.fecha_pago); setValesSesion(valesSesionActuales);
       } else {
         setValesSesion([]);
       }
@@ -398,8 +398,8 @@ const cargarVales = async () => {
       const data = await resPendientes.json();
       const todosPendientes = Array.isArray(data) ? data : (data.results || []);
       // Filtrar solo los que NO están ya en valesSesion para evitar duplicados visuales
-      const idsEnSesion = new Set(valesSesion.map(v => v.id));
-      const pendientesFiltrados = todosPendientes.filter((v: ValeEmpleado) => !idsEnSesion.has(v.id));
+      const idsEnSesion = new Set(valesSesionActuales.map(v => v.id));
+      const pendientesFiltrados = todosPendientes.filter((v: ValeEmpleado) => !idsEnSesion.has(v.id) && v.estado === 'registrado' && !v.fecha_pago);
       setValesPendientes(pendientesFiltrados);
       console.log(`✅ Vales pendientes cargados: ${pendientesFiltrados.length} (total API: ${todosPendientes.length})`);
     } else {
