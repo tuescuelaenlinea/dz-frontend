@@ -541,9 +541,6 @@ export default function ProximaCitaSugeridaModal({
       return;
     }
 
-    if (!confirm(`¿Guardar ${citasParaProcesar.length} sugerencia(s) de próxima cita?`)) {
-      return;
-    }
 
     setGuardando(true);
     try {
@@ -603,7 +600,6 @@ export default function ProximaCitaSugeridaModal({
       if (fallidos > 0) {
         alert(`⚠️ ${exitosos} guardadas exitosamente, ${fallidos} fallaron`);
       } else {
-        alert(`✅ ${exitosos} sugerencias guardadas exitosamente`);
         onSuccess?.();
         onClose();
       }
