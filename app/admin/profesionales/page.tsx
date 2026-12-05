@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
+import { getProfesionalesNominaActual } from "@/lib/api/costosFijos";
+
 interface Categoria {
   id: number;
   nombre: string;
@@ -39,6 +41,7 @@ interface Servicio {
 }
 
 interface Profesional {
+  nominaActual?: boolean | null;
   id: number;
   nombre: string;
   especialidad: string;
@@ -190,7 +193,8 @@ export default function AdminProfesionalesPage() {
       })
     );
     
-    setProfesionales(profesionalesConServicios);
+    const idsNomina = await getProfesionalesNominaActual().catch(() => null);
+    setProfesionales(profesionalesConServicios.map(prof => ({ ...prof, nominaActual: idsNomina === null ? null : idsNomina.includes(prof.id) })));
     
   } catch (err: any) {
     console.error('❌ Error cargando profesionales:', err);
@@ -411,6 +415,7 @@ export default function AdminProfesionalesPage() {
   };
 
 const guardarProfesional = async () => {
+  if (modoEdicion && profesionalSeleccionado && profesionalSeleccionado.activo !== formData.activo && !confirm("Verifica que las comisiones y anticipos pendientes esten liquidados antes de cambiar la modalidad. Deseas continuar?")) return;
   // Validaciones básicas
   if (!formData.nombre?.trim()) {
     alert('❌ El nombre es obligatorio');
@@ -672,6 +677,7 @@ const guardarProfesional = async () => {
   };
 
   const toggleActivo = async (profesional: Profesional) => {
+    if (!confirm("Antes de cambiar la modalidad, verifica que las comisiones y anticipos pendientes esten liquidados. Deseas continuar?")) return;
     try {
       const token = localStorage.getItem('admin_token');
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.dzsalon.com/api';
@@ -819,8 +825,8 @@ const guardarProfesional = async () => {
               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
             >
               <option value="todos">Todos</option>
-              <option value="si">Activos</option>
-              <option value="no">Inactivos</option>
+              <option value="si">Con servicios y comisiones</option>
+              <option value="no">Sin servicios y comisiones</option>
             </select>
           </div>
         </div>
@@ -887,7 +893,7 @@ const guardarProfesional = async () => {
                       <span className="px-2 py-0.5 bg-yellow-500 text-yellow-900 text-[10px] font-bold rounded-full">⭐ Responsable</span>
                     )}
                     {!prof.activo && (
-                      <span className="px-2 py-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full">Inactivo</span>
+                      <span className="px-2 py-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full">Sin servicios</span>
                     )}
                   </div>
                   
@@ -914,9 +920,9 @@ const guardarProfesional = async () => {
                       {prof.serviciosCount || prof.servicios?.length || 0} servicios
                     </span>
                     <span className={`px-2 py-1 rounded-full text-[10px] font-semibold ${
-                      prof.activo ? 'bg-green-500/80' : 'bg-gray-500/80'
+                      prof.nominaActual == null ? "bg-gray-500/80" : prof.nominaActual ? (prof.activo ? "bg-amber-600" : "bg-blue-600") : prof.activo ? "bg-green-500/80" : "bg-gray-500/80"
                     }`}>
-                      {prof.activo ? '✅ Activo' : '⏸️ Inactivo'}
+                      {prof.nominaActual == null ? "Nomina sin verificar" : prof.nominaActual ? (prof.activo ? "Revisar configuracion" : "Nómina fija") : prof.activo ? "Servicios y comisiones" : "Deshabilitado"}
                     </span>
                   </div>
                 </div>
@@ -1178,11 +1184,11 @@ const guardarProfesional = async () => {
                   <label className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
                     <input
                       type="checkbox"
-                      checked={formData.activo}
+                      title="Para nómina fija, deshabilita los servicios y asocia el empleado a un costo fijo mensual." checked={formData.activo}
                       onChange={(e) => handleInputChange('activo', e.target.checked)}
                       className="w-4 h-4 text-indigo-600 rounded"
                     />
-                    <span className="text-[11px] text-gray-700 font-semibold">✅ Activo</span>
+                    <span className="text-[11px] text-gray-700 font-semibold">Habilitado para servicios y comisiones</span>
                   </label>
                   <label className="flex items-center gap-2 p-2 bg-gray-50 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors">
                     <input
@@ -1191,8 +1197,9 @@ const guardarProfesional = async () => {
                       onChange={(e) => handleInputChange('activo_reservas', e.target.checked)}
                       className="w-4 h-4 text-indigo-600 rounded"
                     />
-                    <span className="text-[11px] text-gray-700">📅 Recibe reservas</span>
+                    <span className="text-[11px] text-gray-700">📅 Permitir reservas de clientes</span>
                   </label>
+<div className="col-span-full p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-900 space-y-2"><p><strong>Nomina fija:</strong> deshabilita los servicios y las reservas, y asocia este registro a un costo fijo mensual de nomina.</p><p><strong>Remuneracion mixta:</strong> crea dos registros diferenciados: uno para servicios y otro para nomina.</p><p>Antes de cambiar de modalidad, liquida las comisiones y los vales pendientes.</p></div>
                 </div>
               </div>
             </div>

@@ -35,7 +35,10 @@ interface Profesional {
   nombre: string;
 }
 
+type ValeNomina = { id: number; codigo_vale: string; monto: number };
 interface ReciboItem {
+  montoNominaOriginal?: number;
+  valesNomina?: ValeNomina[];
   id: string;
   tipo: 'servicio' | 'producto' | 'otro';
   servicioId?: number;
@@ -214,17 +217,21 @@ export default function CajaReciboModal({
   const [items, setItems] = useState<ReciboItem[]>([]);
   // ← ← ← NUEVOS ESTADOS PARA MÓDULO DE VALES EN NÓMINA ← ← ←
   const [modalValesPendientesOpen, setModalValesPendientesOpen] = useState(false);
-  const [valesParaDescontar, setValesParaDescontar] = useState<Array<{
-    id: number;
-    codigo_vale: string;
-    monto: number;
-  }>>([]);
-  const [totalValesDescontados, setTotalValesDescontados] = useState(0);
-  const [profesionalParaVales, setProfesionalParaVales] = useState<{
-    id: number;
-    nombre: string;
-    montoCostoFijo: number;
-  } | null>(null);
+  const valesParaDescontar = items.flatMap(item => item.valesNomina || []);
+  const [errorRecuperacionNomina, setErrorRecuperacionNomina] = useState(false);
+  const [colaNomina, setColaNomina] = useState<number[]>([]);
+  const [costoNominaSeleccionado, setCostoNominaSeleccionado] = useState<number | null>(null);
+  const itemNomina = items.find(i => i.costoFijoId === costoNominaSeleccionado);
+  const profesionalParaVales = itemNomina ? {
+    id: itemNomina.profesional_id || 0,
+    nombre: itemNomina.profesionalNombre || itemNomina.descripcion,
+    montoCostoFijo: itemNomina.montoNominaOriginal ?? itemNomina.subtotal
+  } : null;
+  const avanzarNomina = () => {
+    setCostoNominaSeleccionado(colaNomina[0] ?? null);
+    setColaNomina(prev => prev.slice(1));
+    setModalValesPendientesOpen(colaNomina.length > 0);
+  };
   const [descuento, setDescuento] = useState<number>(0);
   const [propinaTotal, setPropinaTotal] = useState<number>(0);
   const [metodoPago, setMetodoPago] = useState<string>('bold');
@@ -232,6 +239,15 @@ export default function CajaReciboModal({
   const [clienteTelefono, setClienteTelefono] = useState<string>('');
   const [clienteEmail, setClienteEmail] = useState<string>('');
   const [notas, setNotas] = useState<string>('');  
+  const notasConVales = () => {
+    const grupos = items.filter(i => i.valesNomina?.length).map(i =>
+      `--- VALES DESCONTADOS DE NÓMINA ---\nCosto fijo: ${i.costoFijoId}\nProfesional: ${i.profesionalNombre || i.descripcion}\n` +
+      i.valesNomina!.map(v => `• ${v.codigo_vale}: $${v.monto.toLocaleString('es-CO')} [ID:${v.id}]`).join('\n') +
+      '\nLos vales pasarán a estado "pagado" al publicar este recibo.'
+    );
+    return [notas, ...grupos].filter(Boolean).join('\n\n');
+  };
+
   const [montoPagar, setMontoPagar] = useState<number>(0);
   const montoPagarEditedRef = useRef(false);
   
@@ -515,44 +531,33 @@ const cargarResumenAbonos = async (reciboId: number) => {
 };
 
 const handleAgregarCostosFijos = (costosSeleccionados: any[]) => {
-  // 1. Convertir cada costo fijo en un item del recibo, trayendo los campos del beneficiario
-  const nuevosItems = costosSeleccionados.map((costo) => ({
+  const existentes = new Set(items.map(i => i.costoFijoId));
+  const nuevosItems: ReciboItem[] = costosSeleccionados.filter(c => !existentes.has(Number(c.id))).map(costo => ({
     id: `costo-fijo-${costo.id}-${Date.now()}`,
-    tipo: 'otro' as const,
-    descripcion: costo.nombre,
-    cantidad: 1,
-    precioUnitario: parseFloat(costo.monto),
-    subtotal: parseFloat(costo.monto),
-    costoFijoId: costo.id,
-    tipo_beneficiario: costo.tipo_beneficiario,   // ← CLAVE: Traer el tipo del backend
-    profesional_id: costo.profesional,             // ← CLAVE: Traer el ID del profesional
-    profesional_nombre: costo.profesional_nombre,  // ← CLAVE: Traer el nombre
-    esNuevo: true,
+    tipo: 'otro', descripcion: costo.nombre, cantidad: 1,
+    precioUnitario: Number(costo.monto), subtotal: Number(costo.monto),
+    costoFijoId: Number(costo.id), tipo_beneficiario: costo.tipo_beneficiario,
+    profesional_id: Number(costo.profesional) || undefined,
+    profesionalNombre: costo.profesional_nombre,
+    montoNominaOriginal: costo.tipo_beneficiario === 'profesional' ? Number(costo.monto) : undefined,
+    esNuevo: true
   }));
-
-  // 2. Agregar items al estado
+  const ids = nuevosItems.filter(i => i.profesional_id && i.tipo_beneficiario === 'profesional').map(i => i.costoFijoId!);
+  const profesionales = [...items, ...nuevosItems].filter(i => i.tipo_beneficiario === 'profesional').map(i => i.profesional_id);
+  if (new Set(profesionales).size !== profesionales.length) {
+    alert('Liquida un solo costo de nómina por empleado en cada recibo.');
+    return;
+  }
   setItems(prev => [...prev, ...nuevosItems]);
-
-  // 3. DETECCIÓN AUTOMÁTICA: Si es costo fijo tipo nómina, mostrar modal de vales
-  costosSeleccionados.forEach((costo) => {
-    if (costo.tipo_beneficiario === 'profesional' && costo.profesional) {
-      setProfesionalParaVales({
-        id: costo.profesional,
-        nombre: costo.profesional_nombre || 'Profesional',
-        montoCostoFijo: parseFloat(costo.monto) || 0
-      });
-      setModalValesPendientesOpen(true);
-    }
-  });
-
+  setCostoNominaSeleccionado(ids[0] ?? null);
+  setColaNomina(ids.slice(1));
+  setModalValesPendientesOpen(ids.length > 0);
   // 4. 🔒 NUEVO: Resetear método de pago para FORZAR selección manual
   // (evita que se publique con el default 'bold' por olvido)
   setMetodoPago('');
   console.log('🔒 [handleAgregarCostosFijos] Método de pago reseteado → usuario debe seleccionarlo');
 
-  // 5. Mostrar confirmación
-  alert(`✅ ${costosSeleccionados.length} costo(s) fijo(s) agregado(s) al recibo
-⚠️ Recuerda seleccionar el método de pago antes de registrar el gasto.`);
+
 };
 
 // ← ← ← NUEVA FUNCIÓN: Cargar clientes desde backend ← ← ←
@@ -1197,6 +1202,7 @@ const handleGuardarNuevoCliente = () => {
 
 // ← ← ← NUEVA FUNCIÓN: Registrar Movimiento Operativo (Entrada/Salida) ← ← ←
 const handleRegistrarMovimientoOperativo = async () => {
+    if (errorRecuperacionNomina || modalValesPendientesOpen) { alert("Revisa los anticipos antes de registrar."); return; }
     // ← ← ← VALIDACIONES ← ← ←
     if (items.length === 0) {
         alert('⚠️ Agrega al menos un concepto al movimiento.');
@@ -1223,9 +1229,6 @@ const handleRegistrarMovimientoOperativo = async () => {
 
     setLoading(true);
     try {
-      const costosFijosIds = items
-            .filter(item => item.costoFijoId)
-            .map(item => Number(item.costoFijoId));
        const valesIds = valesParaDescontar.map(v => v.id);
         // ← ← ← PREPARAR PAYLOAD ← ← ←
         const payload: any = {
@@ -1243,7 +1246,7 @@ const handleRegistrarMovimientoOperativo = async () => {
                 : (clienteNombre?.trim() || 'Gasto Operativo'),
             cliente_telefono: '',
             cliente_email: '',
-            notas: notas || `${tipoRecibo === 'entrada' ? 'Ingreso' : 'Gasto'} operativo registrado desde caja`,
+            notas: notasConVales() || `${tipoRecibo === 'entrada' ? 'Ingreso' : 'Gasto'} operativo registrado desde caja`,
             cliente_id: clienteSeleccionadoId || null,
             // ✅ CÓDIGO CORREGIDO (EVITA DUPLICACIÓN)
           items_data: items.map(item => {
@@ -1263,7 +1266,8 @@ const handleRegistrarMovimientoOperativo = async () => {
               };
           }),
              // ← ← ← AGREGAR vales_ids AL PAYLOAD ← ← ←
-              ...(valesIds.length > 0 && { vales_ids: valesIds })
+              ...(valesIds.length > 0 && { vales_ids: valesIds }),
+              ...(itemsQuitados.length > 0 && { items_a_eliminar: itemsQuitados.map(Number) })
         };
 
         console.log('🔍 [handleRegistrarMovimientoOperativo] Payload items_data:', JSON.stringify(payload.items_data, null, 2));
@@ -1314,40 +1318,6 @@ const handleRegistrarMovimientoOperativo = async () => {
         }
 
         // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
-        // ← ← ← NUEVO: LLAMAR AL ENDPOINT PARA PROCESAR COSTOS FIJOS ← ← ←
-        // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
-        
-
-        // ← ← ← ACTUALIZAR CONDICIÓN PARA INCLUIR VALES ← ← ←
-        if ((costosFijosIds.length > 0 || valesIds.length > 0) && tipoRecibo === 'salida') {
-            console.log('💰 [handleRegistrarMovimientoOperativo] Actualizando estados de costos fijos y vales:', { costosFijosIds, valesIds });
-            try {
-                const resCostos = await fetch(`${apiUrl}/caja/recibos/${reciboCreado.id}/procesar-costos-fijos/`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-                    },
-                    body: JSON.stringify({ 
-                        costos_fijos_ids: costosFijosIds,
-                        vales_ids: valesIds  // ← ← ← ENVIAR TAMBIÉN LOS VALES
-                    })
-                });
-                if (resCostos.ok) {
-                    const result = await resCostos.json();
-                    console.log('✅ [handleRegistrarMovimientoOperativo] Costos fijos y vales actualizados exitosamente:', result);
-                } else {
-                    const errorData = await resCostos.json();
-                    console.error('❌ [handleRegistrarMovimientoOperativo] Error del backend:', errorData);
-                    alert(`⚠️ El recibo se creó, pero hubo un problema actualizando los costos/vales: ${errorData.detail || 'Error desconocido'}`);
-                }
-            } catch (errCostos) {
-                console.error('❌ [handleRegistrarMovimientoOperativo] Excepción de red:', errCostos);
-                alert('⚠️ El recibo se creó, pero no se pudo conectar con el servidor para marcar los costos/vales como pagados.');
-            }
-        }
-        // ← ← ← FIN NUEVA LÓGICA DE COSTOS FIJOS ← ← ←
-
         // ← ← ← ÉXITO ← ← ←
         /* Confirmacion exitosa omitida */;
 
@@ -1364,6 +1334,7 @@ const handleRegistrarMovimientoOperativo = async () => {
         console.log('🧹 [handleRegistrarMovimientoOperativo] Limpiando estados...');
         
         setItems([]);
+        setErrorRecuperacionNomina(false);
         setDescuento(0);
         setPropinaTotal(0);
         setPropinaEditable('0');
@@ -1576,6 +1547,7 @@ const registrarAbonoEnCitas = async (montoAbono: number, metodoPago: string) => 
       
       // ← ← ← 2. LIMPIAR ESTADO ANTES DE CARGAR (CRÍTICO) ← ← ←
       setItems([]);
+      setErrorRecuperacionNomina(false);
       
       // ← ← ← 3. LLENAR ESTADOS CON DATOS DEL RECIBO ← ← ←
       setModoEdicion(true);
@@ -1798,6 +1770,7 @@ if (recibo.cliente_email && recibo.cliente_email !== 'No@proporcionado.com') {
               esNuevo: false,
               imagenUrl: item.imagen_url || null,
               propinaItem: parseFloat(item.propina_item) || 0,
+              costoFijoId: Number(item.costo_fijo_id || item.costo_fijo?.id || item.costo_fijo) || undefined,
           };
       });
 
@@ -1900,52 +1873,39 @@ if (recibo.cliente_email && recibo.cliente_email !== 'No@proporcionado.com') {
       // ← ← ← NUEVO: Cargar badges de referido ← ← ←
       await cargarBadgesReferido(recibo.id);
 
-      // ← ← ← RECUPERAR VALES DESCONTADOS DESDE LAS NOTAS ← ← ←
-if (recibo.notas && recibo.notas.includes('--- VALES DESCONTADOS DE NÓMINA ---')) {
-  try {
-    // Extraer códigos de vale de las notas
-    const regexVales = /• (VALE-\d{8}-\d{3}): \$([0-9,.]+)/g;
-    const valesRecuperados: Array<{ id: number; codigo_vale: string; monto: number }> = [];
-    let match;
-    while ((match = regexVales.exec(recibo.notas)) !== null) {
-      const codigoVale = match[1];
-      const montoStr = match[2].replace(/\./g, '').replace(',', '');
-      valesRecuperados.push({
-        id: 0, // No tenemos el ID, pero el backend lo buscará por código
-        codigo_vale: codigoVale,
-        monto: parseFloat(montoStr) || 0,
-      });
-    }
-    if (valesRecuperados.length > 0) {
-      // Buscar los IDs reales de los vales por código
-      const resVales = await fetch(
-        `${apiUrl}/caja/vales/?estado=registrado,pagado&limit=200`,
-        { headers: token ? { Authorization: `Bearer ${token}` } : {} }
-      );
-      if (resVales.ok) {
-        const dataVales = await resVales.json();
-        const todosVales = Array.isArray(dataVales) ? dataVales : (dataVales.results || []);
-        const valesMatched = valesRecuperados
-          .map(vr => {
-            const valeReal = todosVales.find((v: any) => v.codigo_vale === vr.codigo_vale);
-            return valeReal
-              ? { id: valeReal.id, codigo_vale: vr.codigo_vale, monto: vr.monto }
-              : null;
-          })
-          .filter(Boolean) as Array<{ id: number; codigo_vale: string; monto: number }>;
-        
-        if (valesMatched.length > 0) {
-          setValesParaDescontar(valesMatched);
-          setTotalValesDescontados(valesMatched.reduce((sum, v) => sum + v.monto, 0));
-          console.log(`🎫 Vales recuperados de notas: ${valesMatched.length}`);
+      if (recibo.tipo === 'salida' && recibo.estado === 'borrador') {
+        try {
+          const grupos = String(recibo.notas || '').split('--- VALES DESCONTADOS DE NÓMINA ---');
+          const recuperados = await Promise.all((recibo.items || []).filter((i: any) => i.costo_fijo_id || i.costo_fijo).map(async (i: any) => {
+            const id = Number(i.costo_fijo_id || i.costo_fijo?.id || i.costo_fijo);
+            const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
+            const res = await fetch(`${apiUrl}/costos-fijos/${id}/`, { headers });
+            if (!res.ok) throw new Error('No se pudo recuperar el costo fijo');
+            const costo = await res.json();
+            const grupo = grupos.slice(1).find(g => g.trim().startsWith(`Costo fijo: ${id}\n`));
+            let vales: ValeNomina[] = [];
+            if (grupo) {
+              const ids = Array.from(grupo.matchAll(/\[ID:(\d+)\]/g), m => Number(m[1]));
+              const r = await fetch(`${apiUrl}/caja/vales/pendientes-por-profesional/?profesional_id=${costo.profesional}`, { headers });
+              if (!r.ok) throw new Error('No se pudieron recuperar los anticipos');
+              const data = await r.json();
+              vales = (data.vales || []).filter((v: any) => ids.includes(Number(v.id))).map((v: any) => ({...v, id: Number(v.id), monto: Number(v.monto)}));
+              if (vales.length !== ids.length || !ids.length) throw new Error('Anticipos no disponibles');
+            }
+            if (costo.tipo_beneficiario === 'profesional' && Math.round((Number(costo.monto) - vales.reduce((a,v) => a+v.monto,0))*100) !== Math.round(Number(i.subtotal)*100)) throw new Error('Nómina no conciliada');
+            return { id, costo, vales };
+          }));
+          if (grupos.length - 1 !== recuperados.filter(r => r.vales.length).length) throw new Error('Descuentos históricos sin identificación completa');
+          setItems(prev => prev.map(i => {
+            const r = recuperados.find(r => r.id === i.costoFijoId);
+            return r ? {...i, tipo_beneficiario: r.costo.tipo_beneficiario, profesional_id: Number(r.costo.profesional) || undefined, profesionalNombre: r.costo.profesional_nombre, montoNominaOriginal: r.costo.tipo_beneficiario === 'profesional' ? Number(r.costo.monto) : undefined, valesNomina: r.vales} : i;
+          }));
+          setNotas(grupos[0].trim());
+        } catch (error) {
+          setErrorRecuperacionNomina(true);
+          alert('No se pudo conciliar la nómina guardada. No publiques este borrador; revisa sus anticipos.');
         }
       }
-    }
-  } catch (err) {
-    console.warn('⚠️ No se pudieron recuperar vales de las notas:', err);
-  }
-}
-      
     } catch (err) {
       console.error('❌ [CajaReciboModal] Error cargando recibo:', err);
       alert('⚠️ Error cargando el recibo para editar');
@@ -2203,7 +2163,7 @@ if (recibo.notas && recibo.notas.includes('--- VALES DESCONTADOS DE NÓMINA ---'
             cliente_nombre: clienteNombre || 'No proporcionado com',
             cliente_telefono: clienteTelefono || 'No proporcionado com',
             cliente_email: clienteEmail || 'No@proporcionado.com',
-            notas: notas || ''
+            notas: notasConVales() || ''
           })
         });
 
@@ -2308,6 +2268,7 @@ const actualizarCantidadItem = async (itemId: string, nuevaCantidad: number) => 
   // 1. Buscar item actual para obtener precioUnitario
   const currentItem = items.find(i => i.id === itemId);
   if (!currentItem) return;
+  if (currentItem.costoFijoId) { alert("El costo fijo se ajusta mediante sus anticipos, no editando el precio o cantidad."); return; }
 
   const nuevoTotal = nuevaCantidad * currentItem.precioUnitario;
 
@@ -2348,6 +2309,7 @@ const actualizarPrecioItem = async (itemId: string, nuevoPrecio: number, esServi
   // 1. Buscar item actual para obtener cantidad
   const currentItem = items.find(i => i.id === itemId);
   if (!currentItem) return;
+  if (currentItem.costoFijoId) { alert("El costo fijo se ajusta mediante sus anticipos, no editando el precio o cantidad."); return; }
 
   const nuevoTotal = currentItem.cantidad * nuevoPrecio;
 
@@ -2668,7 +2630,7 @@ const handleAbrirPlanReferidos = async () => {
         cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : (clienteNombre?.trim() || 'Movimiento Operativo'),
         cliente_telefono: tipoRecibo === 'venta' ? (clienteTelefono?.trim() || 'No proporcionado') : '',
         cliente_email: tipoRecibo === 'venta' ? (clienteEmail?.trim() || 'No@proporcionado.com') : '',
-        notas: notas || '',
+        notas: notasConVales() || '',
       };
 
       // Guardar en MODO SILENCIOSO (true)
@@ -2715,7 +2677,7 @@ const handleAbrirModalAbono = async () => {
                 cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : (clienteNombre?.trim() || 'Movimiento Operativo'),
                 cliente_telefono: tipoRecibo === 'venta' ? (clienteTelefono?.trim() || 'No proporcionado') : '',
                 cliente_email: tipoRecibo === 'venta' ? (clienteEmail?.trim() || 'No@proporcionado.com') : '',
-                notas: notas || '',
+                notas: notasConVales() || '',
             };
 
             // Guardar en MODO SILENCIOSO (true)
@@ -2790,7 +2752,7 @@ const handleAbrirModalAbono = async () => {
           ? (clienteEmail?.trim() || 'No@proporcionado.com')     // ← CAMBIO CLAVE: '' en lugar de null
           : '',
           cliente_id: clienteSeleccionadoId || null,
-          notas: notas || '',
+          notas: notasConVales() || '',
           
           // ← ← ← items_data: lista de items a mantener/actualizar ← ← ←
           items_data: items.map(item => {
@@ -3073,6 +3035,7 @@ const handleRegistrarAbono = async () => {
   }
 };
   const handleGuardar = async () => {
+    if (errorRecuperacionNomina) { alert("Borrador de nómina no conciliado."); return; }
     if (items.length === 0 && tipoRecibo !== 'entrada') {
       alert('⚠️ Agrega al menos un item al recibo');
       return;
@@ -3450,7 +3413,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
           cliente_telefono: tipoRecibo === 'venta' ? (clienteTelefono?.trim() || 'No proporcionado') : '',
           cliente_email: tipoRecibo === 'venta' ? (clienteEmail?.trim() || 'No@proporcionado.com') : '',
           cliente_id: clienteSeleccionadoId || null,
-          notas: notas?.trim() || '',
+          notas: notasConVales().trim() || '',
           items_data: itemsData,
           ...(modoEdicion && itemsQuitados.length > 0 && {
             items_a_eliminar: itemsQuitados.map(id => Number(id)).filter(id => !isNaN(id) && id > 0)
@@ -3522,6 +3485,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                   esNuevo: false,  // ← ← ← CLAVE: marcar como existente
                   imagenUrl: item.imagen_url || null,
                   propinaItem: parseFloat(item.propina_item) || 0,
+              costoFijoId: Number(item.costo_fijo_id || item.costo_fijo?.id || item.costo_fijo) || undefined,
               }));
               setItems(itemsConIdsReales);  // ← ← ← ACTUALIZAR ESTADO LOCAL
               
@@ -3568,52 +3532,6 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
     console.log('⏳ [handleClose] Modal está cargando, no se puede cerrar aún');
     alert('⏳ Por favor espera a que termine de cargar las citas...');
     return; // No hacer nada
-  }
-
-  // ← ← ← NUEVO: VALIDACIÓN DE VALES PENDIENTES AL CERRAR ← ← ←
-  const itemsNomina = items.filter(
-    item => item.tipo === 'otro' && item.tipo_beneficiario === 'profesional' && item.profesional_id
-  );
-  
-  if (itemsNomina.length > 0 && tipoRecibo === 'salida') {
-    for (const item of itemsNomina) {
-      const profId = item.profesional_id;
-      try {
-        const res = await fetch(
-          `${apiUrl}/caja/vales/pendientes-por-profesional/?profesional_id=${profId}`,
-          {
-            headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-          }
-        );
-        
-        if (res.ok) {
-          const data = await res.json();
-          if (data.cantidad_vales > 0) {
-            const confirmar = window.confirm(
-              `⚠️ Existen vales pendientes que se pueden descontar\n\n` +
-              `Profesional: ${item.profesionalNombre}\n` +
-              `Vales pendientes: ${data.cantidad_vales}\n` +
-              `Total pendiente: ${formatMoney(data.total_pendiente)}\n\n` +
-              `¿Deseas seleccionar los vales antes de cerrar?\n\n` +
-              `• Aceptar: Abrir selector de vales\n` +
-              `• Cancelar: Cerrar sin descontar vales`
-            );
-            
-            if (confirmar) {
-              setProfesionalParaVales({
-                id: profId as number,
-                nombre: item.profesionalNombre || '',
-                montoCostoFijo: Number(item.subtotal) || 0 
-              });
-              setModalValesPendientesOpen(true);
-              return; // ← ← ← NO cerrar el modal
-            }
-          }
-        }
-      } catch (err) {
-        console.error('❌ Error verificando vales pendientes:', err);
-      }
-    }
   }
 
   // ← ← ← NUEVO: Si el movimiento operativo ya fue registrado, limpiar y cerrar sin lógica adicional ← ← ←
@@ -3705,7 +3623,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
             cliente_email: tipoRecibo === 'venta'
               ? (clienteEmail?.trim() || 'No@proporcionado.com')
               : '',
-            notas: notas || '',
+            notas: notasConVales() || '',
           };
           
           console.log('📦 [handleClose] Actualizando borrador con payload:', payloadBase);
@@ -4756,7 +4674,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                             cliente_nombre: clienteNombre?.trim() || 'No proporcionado',
                             cliente_telefono: clienteTelefono?.trim() || 'No proporcionado',
                             cliente_email: clienteEmail?.trim() || 'No@proporcionado.com',
-                            notas: notas || '',
+                            notas: notasConVales() || '',
                           });
                         } else {
                           handleGuardar();
@@ -4906,6 +4824,11 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     )}
                     
                     {/* ← ← ← INFO: Vales descontados (ya incluidos en el precio del item) ← ← ← */}
+                    {items.filter(i => i.montoNominaOriginal !== undefined).map(i => (
+                      <button key={i.id} type="button" className="text-blue-400 text-sm underline block mt-2" onClick={() => {setColaNomina([]); setCostoNominaSeleccionado(i.costoFijoId!); setModalValesPendientesOpen(true);}}>
+                        Revisar anticipos: {i.profesionalNombre || i.descripcion}
+                      </button>
+                    ))}
                     {valesParaDescontar.length > 0 && (
                       <div className="mt-3 p-3 bg-blue-900/20 rounded-lg border border-blue-700/50">
                         <p className="text-xs font-semibold text-blue-400 mb-2 flex items-center gap-1">
@@ -5165,7 +5088,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       cliente_telefono: tipoRecibo === 'venta' ? (clienteTelefono?.trim() || 'No proporcionado') : '',
                       cliente_email: tipoRecibo === 'venta' ? (clienteEmail?.trim() || 'No@proporcionado.com') : '',
                       cliente_id: clienteSeleccionadoId || null,
-                      notas: notas || '',
+                      notas: notasConVales() || '',
                     };
                     handleActualizarReciboConPayload(payloadBase);
                   }}
@@ -5205,7 +5128,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : '',
                       cliente_telefono: tipoRecibo === 'venta' ? (clienteTelefono?.trim() || 'No proporcionado') : '',
                       cliente_email: tipoRecibo === 'venta' ? (clienteEmail?.trim() || 'No@proporcionado.com') : '',
-                      notas: notas || '',
+                      notas: notasConVales() || '',
                     };
                     
                     let reciboFinalId = reciboId;
@@ -5345,7 +5268,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                 cliente_nombre: clienteNombre?.trim() || 'Ingreso Operativo',
                 cliente_telefono: '',
                 cliente_email: '',
-                notas: notas || 'Ingreso operativo registrado desde caja',
+                notas: notasConVales() || 'Ingreso operativo registrado desde caja',
             };
             if (modoEdicion && reciboId) {
                 await handleActualizarReciboConPayload(payloadBase);
@@ -6747,58 +6670,14 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
       {/* ← ← ← NUEVO: Modal de Vales Pendientes para Nómina ← ← ← */}
       <ModalValesPendientes
         isOpen={modalValesPendientesOpen}
-        onClose={() => setModalValesPendientesOpen(false)}
-        onAccept={(valesSeleccionados, totalSeleccionado) => {
-          // 1. Guardar vales para enviar al publicar (que marquen estado "pagado")
-          setValesParaDescontar(valesSeleccionados);
-          setTotalValesDescontados(totalSeleccionado);
-          setModalValesPendientesOpen(false);
-
-          // 2. ✅ NUEVA LÓGICA: Descontar el vale del item del costo fijo (no crear item negativo)
-          if (profesionalParaVales?.id) {
-            setItems(prev => {
-              const updated = [...prev];
-              // Buscar el item del costo fijo del profesional (el último item 'otro' con ese profesional)
-              for (let i = updated.length - 1; i >= 0; i--) {
-                const item = updated[i];
-                if (
-                  item.tipo === 'otro' &&
-                  item.costoFijoId &&
-                  (item as any).profesional_id === profesionalParaVales.id
-                ) {
-                  // Restar el total de vales del precio unitario y subtotal
-                  const nuevoPrecio = Math.max(0, item.precioUnitario - totalSeleccionado);
-                  updated[i] = {
-                    ...item,
-                    precioUnitario: nuevoPrecio,
-                    subtotal: nuevoPrecio * item.cantidad,
-                  };
-                  console.log(
-                    `✅ Vale descontado del item "${item.descripcion}": ` +
-                    `$${item.precioUnitario} → $${nuevoPrecio} (vale: $${totalSeleccionado})`
-                  );
-                  break;
-                }
-              }
-              return updated;
-            });
-          }
-
-          // 3. Agregar nota detallada al recibo
-          const listaVales = valesSeleccionados
-            .map(v => `• ${v.codigo_vale}: $${v.monto.toLocaleString('es-CO')}`)
-            .join('\n');
-          const notaVales =
-            `\n\n--- VALES DESCONTADOS DE NÓMINA ---\n` +
-            `Profesional: ${profesionalParaVales?.nombre || 'N/A'}\n` +
-            `${listaVales}\n` +
-            `Total descontado: $${totalSeleccionado.toLocaleString('es-CO')}\n` +
-            `Los vales pasarán a estado "pagado" al publicar este recibo.`;
-          setNotas(prev => (prev || '') + notaVales);
-
-          console.log(
-            `🎫 Vales aplicados: ${valesSeleccionados.length} vale(s) por $${totalSeleccionado.toLocaleString('es-CO')}`
-          );
+        onClose={avanzarNomina}
+        seleccionInicial={itemNomina?.valesNomina?.map(v => v.id) || []}
+        onAccept={(seleccion, totalSeleccionado) => {
+          if (!itemNomina || itemNomina.montoNominaOriginal === undefined) return;
+          const neto = Math.round((itemNomina.montoNominaOriginal - totalSeleccionado) * 100) / 100;
+          if (!Number.isFinite(neto) || neto < 0) { alert('Descuento superior a la nómina'); return; }
+          setItems(prev => prev.map(i => i.id === itemNomina.id ? {...i, cantidad: 1, precioUnitario: neto, subtotal: neto, valesNomina: seleccion} : i));
+          avanzarNomina();
         }}
         profesionalId={profesionalParaVales?.id || 0}
         profesionalNombre={profesionalParaVales?.nombre || ''}

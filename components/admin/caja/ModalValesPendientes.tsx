@@ -15,6 +15,7 @@ interface ValePendiente {
 
 interface ModalValesPendientesProps {
   isOpen: boolean;
+  seleccionInicial?: number[];
   onClose: () => void;
   onAccept: (valesSeleccionados: ValePendiente[], totalSeleccionado: number) => void;
   profesionalId: number;
@@ -26,6 +27,7 @@ interface ModalValesPendientesProps {
 
 export default function ModalValesPendientes({
   isOpen,
+  seleccionInicial = [],
   onClose,
   onAccept,
   profesionalId,
@@ -37,38 +39,28 @@ export default function ModalValesPendientes({
   const [vales, setVales] = useState<ValePendiente[]>([]);
   const [valesSeleccionados, setValesSeleccionados] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(false);
-  const [totalPendiente, setTotalPendiente] = useState(0);
-
-  // Cargar vales al abrir
+  const [error, setError] = useState('');
   useEffect(() => {
-    if (isOpen && profesionalId) {
-      cargarVales();
-    }
-  }, [isOpen, profesionalId]);
-
-  const cargarVales = async () => {
+    if (!isOpen || !profesionalId) return;
+    let vigente = true;
     setLoading(true);
-    try {
-      const res = await fetch(
-        `${apiUrl}/caja/vales/pendientes-por-profesional/?profesional_id=${profesionalId}`,
-        {
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-        }
-      );
-      
-      if (res.ok) {
+    setError('');
+    setVales([]);
+    setValesSeleccionados(new Set());
+    fetch(`${apiUrl}/caja/vales/pendientes-por-profesional/?profesional_id=${profesionalId}`, {headers: token ? {Authorization: `Bearer ${token}`} : {}, cache: 'no-store'})
+      .then(async res => {
+        if (!res.ok) throw new Error('No se pudieron consultar los anticipos');
         const data = await res.json();
-        setVales(data.vales || []);
-        setTotalPendiente(data.total_pendiente || 0);
-      } else {
-        console.error('❌ Error cargando vales:', res.status);
-      }
-    } catch (err) {
-      console.error('❌ Error de red:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+        if (!Array.isArray(data.vales)) throw new Error('Respuesta inválida');
+        const lista: ValePendiente[] = data.vales.map((v: ValePendiente) => ({...v, id: Number(v.id), monto: Number(v.monto)}));
+        if (lista.some(v => !Number.isFinite(v.monto) || v.monto <= 0)) throw new Error('Monto inválido');
+        if (!vigente) return;
+        setVales(lista);
+        setValesSeleccionados(new Set(seleccionInicial.filter(id => lista.some(v => v.id === id))));
+      }).catch(err => {if (vigente) setError(err.message);})
+      .finally(() => {if (vigente) setLoading(false);});
+    return () => {vigente = false;};
+  }, [isOpen, profesionalId, apiUrl, token]);
 
   const toggleVale = (valeId: number, monto: number) => {
     const nuevas = new Set(valesSeleccionados);
@@ -101,6 +93,7 @@ export default function ModalValesPendientes({
   const handleAccept = () => {
     const seleccionados = vales.filter(v => valesSeleccionados.has(v.id));
     const total = calcularTotalSeleccionado();
+    if (loading || error || total > montoCostoFijo) return;
     onAccept(seleccionados, total);
   };
 
@@ -166,6 +159,8 @@ export default function ModalValesPendientes({
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
               <span className="ml-3 text-gray-400">Cargando vales...</span>
             </div>
+          ) : error ? (
+            <p className="text-red-400">{error}. Cierra y vuelve a intentar.</p>
           ) : vales.length === 0 ? (
             <div className="text-center py-12">
               <p className="text-4xl mb-3"></p>
@@ -239,10 +234,10 @@ export default function ModalValesPendientes({
           </button>
           <button
             onClick={handleAccept}
-            disabled={valesSeleccionados.size === 0}
+            disabled={loading || !!error || totalSeleccionado > montoCostoFijo}
             className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
-            <span>✅ Aplicar Descuento</span>
+            <span>✅ Aplicar selección</span>
             {valesSeleccionados.size > 0 && (
               <span className="text-sm bg-white/20 px-2 py-0.5 rounded">
                 {valesSeleccionados.size} vale(s) • ${totalSeleccionado.toLocaleString('es-CO')}

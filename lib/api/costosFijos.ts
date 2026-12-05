@@ -109,6 +109,26 @@ const getHeaders = () => {
   };
 };
 
+export async function obtenerListaCompleta<T>(url: string, headers: HeadersInit): Promise<T[]> {
+  const origen = new URL(url).origin;
+  const resultado: T[] = [];
+  const visitadas = new Set<string>();
+  let siguiente: string | null = url;
+  while (siguiente) {
+    if (visitadas.has(siguiente)) throw new Error("Paginacion circular");
+    visitadas.add(siguiente);
+    const res: Response = await fetch(siguiente, { headers, cache: "no-store" });
+    if (!res.ok) throw new Error("Error consultando registros");
+    const data = await res.json();
+    if (Array.isArray(data)) { resultado.push(...data); break; }
+    if (!Array.isArray(data.results)) throw new Error("Respuesta de API no valida");
+    resultado.push(...data.results);
+    const next: URL | null = data.next ? new URL(data.next, siguiente) : null;
+    siguiente = next ? origen + next.pathname + next.search : null;
+  }
+  return resultado;
+}
+
 // Listar costos fijos
 export async function getCostosFijos(params?: {
   mes?: number;
@@ -127,15 +147,16 @@ export async function getCostosFijos(params?: {
   if (params?.es_recurrente !== undefined) searchParams.append('es_recurrente', params.es_recurrente.toString());
   if (params?.es_esencial !== undefined) searchParams.append('es_esencial', params.es_esencial.toString());
 
-  const res = await fetch(`${API_URL}/costos-fijos/?${searchParams.toString()}`, {
-    headers: getHeaders(),
-    cache: 'no-store',
-  });
+  return obtenerListaCompleta<CostoFijoMensual>(API_URL + "/costos-fijos/?" + searchParams.toString(), getHeaders());
+}
 
-  if (!res.ok) throw new Error('Error al cargar costos fijos');
-  
-  const data = await res.json();
-  return Array.isArray(data) ? data : (data.results || []);
+// Identificar empleados asociados a la nomina del mes actual
+export async function getProfesionalesNominaActual(): Promise<number[]> {
+  const partes = new Intl.DateTimeFormat("en-US", { timeZone: "America/Bogota", year: "numeric", month: "numeric" }).formatToParts(new Date());
+  const mes = Number(partes.find(p => p.type === "month")?.value);
+  const anio = Number(partes.find(p => p.type === "year")?.value);
+  const costos = await getCostosFijos({ mes, anio, categoria: "nomina_fija" });
+  return Array.from(new Set(costos.filter(c => c.tipo_beneficiario === "profesional" && c.estado !== "anulado" && Number(c.profesional) > 0).map(c => Number(c.profesional))));
 }
 
 // Crear costo fijo

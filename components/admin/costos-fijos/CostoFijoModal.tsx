@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { CostoFijoMensual } from '@/lib/api/costosFijos';
+import { CostoFijoMensual, obtenerListaCompleta } from '@/lib/api/costosFijos';
 
 interface Proveedor {
   id: number;
@@ -14,6 +14,7 @@ interface Profesional {
   id: number;
   nombre: string;
   tipo: 'profesional';
+  activo?: boolean;
 }
 
 interface Props {
@@ -147,9 +148,7 @@ export default function CostoFijoModal({
           headers: token ? { 'Authorization': `Bearer ${token}` } : {}
         }),
         
-        fetch(`${apiUrl}/profesionales/?incluir_inactivos=true`, {
-          headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-        })
+        obtenerListaCompleta<Profesional>(`${apiUrl}/profesionales/?incluir_inactivos=true`, token ? { Authorization: `Bearer ${token}` } : {})
       ]);
       
       if (provRes.ok) {
@@ -157,12 +156,7 @@ export default function CostoFijoModal({
         setProveedores(provData);
       }
       
-      if (profRes.ok) {
-        const profData = await profRes.json();
-        setProfesionales(
-          Array.isArray(profData) ? profData : (profData.results || [])
-        );
-      }
+      setProfesionales(profRes.filter(p => p.activo === false));
     } catch (error) {
       console.error('Error cargando beneficiarios:', error);
     }
@@ -182,6 +176,10 @@ export default function CostoFijoModal({
       return;
     }
 
+    if (tipoBeneficiario === 'profesional' && !profesionales.some(p => p.id === beneficiarioSeleccionado)) {
+      alert('Selecciona un empleado sin servicios habilitados para nómina fija.');
+      return;
+    }
     setLoading(true);
 
     try {
@@ -240,7 +238,7 @@ export default function CostoFijoModal({
               ))}
             </select>
             {formData.categoria === 'nomina_fija' && (
-              <p className="text-xs text-green-400 mt-1">💡 Se mostrarán los profesionales del equipo para este pago de nómina.</p>
+              <p className="text-xs text-green-400 mt-1">💡 Solo empleados sin servicios y comisiones habilitados.</p>
             )}
           </div>
 

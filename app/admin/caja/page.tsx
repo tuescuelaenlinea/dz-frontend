@@ -13,6 +13,8 @@ import LibroDiarioModal from '@/components/admin/LibroDiarioModal';
 import LibroMayorModal from '@/components/admin/LibroMayorModal';
 import ModalValesPendientes from '@/components/admin/caja/ModalValesPendientes';
 
+import { getProfesionalesNominaActual, obtenerListaCompleta } from "@/lib/api/costosFijos";
+
 // ← ← ← INTERFACES ← ← ←
 
 interface CajaSession {
@@ -1900,17 +1902,17 @@ window.removeEventListener('reciboComisionesPagado', handleReciboComisionesPagad
 
 // ← ← ← NUEVA FUNCIÓN: Cargar TODOS los profesionales (para nómina/costos fijos) ← ← ←
 const cargarProfesionalesParaNomina = async () => {
+  setProfesionalesTodos([]);
   try {
-    // Sin ?activo=true para traer también los inactivos
-    const res = await fetch(`${apiUrl}/profesionales/?incluir_inactivos=true`, {
-      headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-    });
-    if (res.ok) {
-      const data = await res.json();
-      setProfesionalesTodos(Array.isArray(data) ? data : (data.results || []));
-    }
+    const [lista, ids] = await Promise.all([
+      obtenerListaCompleta<Profesional>(apiUrl + "/profesionales/?incluir_inactivos=true", token ? { Authorization: "Bearer " + token } : {}),
+      getProfesionalesNominaActual(),
+    ]);
+    const idsNomina = new Set(ids);
+    setProfesionalesTodos(lista.filter(prof => !prof.activo && idsNomina.has(prof.id)));
   } catch (err) {
-    console.error('❌ Error cargando todos los profesionales:', err);
+    console.error(err);
+    alert("No fue posible consultar los empleados de nomina. Intenta nuevamente.");
   }
 };
 
@@ -5219,9 +5221,9 @@ const formatDate = (dateStr: string): string => {
                 📋
               </div>
               <div className="flex-1">
-                <h4 className="text-lg font-bold text-white">Vale para Nómina / Costos Fijos</h4>
+                <h4 className="text-lg font-bold text-white">Anticipo de nómina fija</h4>
                 <p className="text-sm text-blue-100 mt-0.5">
-                  Anticipo sin límite de saldo. Muestra todos los profesionales (activos e inactivos).
+                  Anticipo que se descontará al liquidar la nómina mensual. No depende de las comisiones ganadas.
                 </p>
               </div>
               <svg className="w-6 h-6 text-white/70 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -5247,9 +5249,9 @@ const formatDate = (dateStr: string): string => {
     <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4">
       <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
         <div className="p-6 border-b border-gray-700">
-          <h3 className="text-lg font-bold text-white">📋 Nuevo Vale (Nómina / Costos Fijos)</h3>
+          <h3 className="text-lg font-bold text-white">📋 Nuevo anticipo de nómina fija</h3>
           <p className="text-sm text-gray-400 mt-1">
-            Sin validación de límite de saldo. Incluye profesionales inactivos.
+            Selecciona un empleado asociado a la nómina del mes actual.
           </p>
         </div>
         <div className="p-6 space-y-4">
@@ -5266,10 +5268,11 @@ const formatDate = (dateStr: string): string => {
               <option value="">Seleccionar profesional...</option>
               {profesionalesTodos.map(prof => (
                 <option key={prof.id} value={prof.id}>
-                  {prof.nombre} {!prof.activo && '(Inactivo)'}
+                  {prof.nombre}
                 </option>
               ))}
             </select>
+<p className="mt-2 text-xs text-blue-300">Si no encuentras al empleado, verifica que esté deshabilitado para servicios y asociado a un costo fijo de nómina del mes actual.</p>
           </div>
 
           {/* Monto */}
