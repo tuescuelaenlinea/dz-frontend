@@ -727,6 +727,7 @@ observaciones_apertura: ''
   
   // ← ← ← NUEVOS ESTADOS PARA MÓDULO DE VALES ← ← ←
   const [profesionales, setProfesionales] = useState<Profesional[]>([]);
+  const [profesionalesComisiones, setProfesionalesComisiones] = useState<Profesional[]>([]);
   const [nuevoVale, setNuevoVale] = useState({
     profesional: '',
     monto: '',
@@ -1894,6 +1895,10 @@ window.removeEventListener('reciboComisionesPagado', handleReciboComisionesPagad
       if (res.ok) {
         const data = await res.json();
         setProfesionales(Array.isArray(data) ? data : (data.results || []));
+        setProfesionalesComisiones([]);
+        const idsNomina = new Set(await getProfesionalesNominaActual());
+        const lista: Profesional[] = Array.isArray(data) ? data : (data.results || []);
+        setProfesionalesComisiones(lista.filter(p => p.activo && !idsNomina.has(p.id)));
       }
     } catch (err) {
       console.error('❌ Error cargando profesionales para vales:', err);
@@ -2029,7 +2034,7 @@ const cargarVales = async (sessionIdExplicito?: number | null) => {
 // 🔥 CLAVE: Solo traer vales PENDIENTES (estado=registrado)
 // Los vales pagados/cancelados NO deben aparecer en la UI operativa
 if (sessionId) {
-    const urlSesion = `${apiUrl}/caja/vales/?session_caja=${sessionId}&estado=registrado&ordering=-fecha&limit=50`;
+    const urlSesion = `${apiUrl}/caja/vales/?session_caja=${sessionId}&estado=registrado&ordering=-fecha`;
     console.log('📡 Fetch vales PENDIENTES de sesión:', urlSesion);
     const resSesion = await fetch(urlSesion, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
@@ -2047,7 +2052,7 @@ if (sessionId) {
     // ← ← ← NUEVO: CARGAR VALES PENDIENTES GLOBALES (estado='registrado')
     // 🔥 CLAVE: Filtrar también por fecha_pago=null para excluir vales ya pagados
     // ← ← ← CARGAR VALES PENDIENTES GLOBALES
-    const urlPendientes = `${apiUrl}/caja/vales/?estado=registrado&ordering=-fecha&limit=100`;
+    const urlPendientes = `${apiUrl}/caja/vales/?estado=registrado&ordering=-fecha`;
     console.log('📡 Fetch vales pendientes globales:', urlPendientes);
     const resPendientes = await fetch(urlPendientes, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
@@ -2203,7 +2208,7 @@ if (sessionId) {
       
       if (!res.ok) {
         const error = await res.json();
-        throw new Error(error.monto?.[0] || error.detail || 'Error creando vale');
+        throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
       }
       
       const valeCreado = await res.json();
@@ -2290,7 +2295,7 @@ const handleCrearValeNomina = async () => {
     
     if (!res.ok) {
       const error = await res.json();
-      throw new Error(error.monto?.[0] || error.detail || 'Error creando vale');
+      throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
     }
     
     const valeCreado = await res.json();
@@ -3074,7 +3079,7 @@ const formatDate = (dateStr: string): string => {
         <div className="bg-orange-900/30 rounded-xl p-4 border border-orange-700">
           <p className="text-sm text-orange-300">Vales Pendientes</p>
           <p className="text-lg font-bold text-orange-400">
-            {valesPendientes.filter(v => v.estado === 'registrado').length}
+            {new Set([...valesSesion, ...valesPendientes].filter(v => v.estado === 'registrado' && !v.fecha_pago).map(v => v.id)).size}
           </p>
         </div>
       </div>
@@ -4327,9 +4332,7 @@ const formatDate = (dateStr: string): string => {
                   className="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-orange-500 focus:outline-none"
                 >
                   <option value="">Seleccionar profesional...</option>
-                  {profesionales
-                    .filter(p => p.activo)
-                    .map(prof => (
+                  {profesionalesComisiones.map(prof => (
                       <option key={prof.id} value={prof.id}>
                         {prof.nombre}
                       </option>
@@ -4394,7 +4397,7 @@ const formatDate = (dateStr: string): string => {
                   <option value="">Seleccionar sesión...</option>
                   {sessionActiva && (
                     <option value={sessionActiva.id}>
-                      {sessionActiva.turno} - {new Date(sessionActiva.fecha).toLocaleDateString('es-CO')}
+                      {sessionActiva.turno} - {new Date(/^\d{4}-\d{2}-\d{2}$/.test(sessionActiva.fecha) ? sessionActiva.fecha + 'T00:00:00' : sessionActiva.fecha).toLocaleDateString('es-CO')}
                     </option>
                   )}
                 </select>
@@ -4757,7 +4760,7 @@ const formatDate = (dateStr: string): string => {
         <div className="flex items-center gap-2 mt-1">
           {cita.fecha && (
             <span className="flex items-center gap-1 text-[10px] text-blue-300 bg-blue-900/30 px-1.5 py-0.5 rounded border border-blue-800/50 whitespace-nowrap">
-              📅 {new Date(cita.fecha).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })}
+              📅 {new Date(/^\d{4}-\d{2}-\d{2}$/.test(cita.fecha) ? cita.fecha + 'T00:00:00' : cita.fecha).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })}
             </span>
           )}
           {cita.hora_inicio && (
@@ -5135,7 +5138,7 @@ const formatDate = (dateStr: string): string => {
                       {/* Footer */}
                       <div className="p-4 border-t border-gray-700 text-center text-sm text-gray-400">
                         {sesionesHistorial.length} sesión{sesionesHistorial.length !== 1 ? 'es' : ''} encontrada{sesionesHistorial.length !== 1 ? 's' : ''}
-                        {filtroFechaHistorial && ` para ${new Date(filtroFechaHistorial).toLocaleDateString('es-CO')}`}
+                        {filtroFechaHistorial && ` para ${new Date(/^\d{4}-\d{2}-\d{2}$/.test(filtroFechaHistorial) ? filtroFechaHistorial + 'T00:00:00' : filtroFechaHistorial).toLocaleDateString('es-CO')}`}
                       </div>
                     </div>
                   </div>
@@ -5459,7 +5462,7 @@ const formatDate = (dateStr: string): string => {
                                     </div>
                                     <div className="text-sm text-gray-400 flex flex-wrap items-center gap-x-4 gap-y-1">
                                         <span className="flex items-center gap-1">
-                                            📅 {new Date(alerta.fecha_vencimiento).toLocaleDateString('es-CO')}
+                                            📅 {new Date(/^\d{4}-\d{2}-\d{2}$/.test(alerta.fecha_vencimiento) ? alerta.fecha_vencimiento + 'T00:00:00' : alerta.fecha_vencimiento).toLocaleDateString('es-CO')}
                                         </span>
                                         <span className="flex items-center gap-1 font-medium text-white">
                                             💰 {formatMoney(alerta.monto)}

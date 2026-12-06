@@ -1,4 +1,6 @@
 'use client';
+import { getProfesionalesNominaActual } from '@/lib/api/costosFijos';
+
 
 import { useState, useEffect, useCallback } from 'react';
 import ProfesionalReciboModal from '@/components/admin/ProfesionalReciboModal';
@@ -132,6 +134,7 @@ export default function ProfesionalCajaPage() {
   const [valesSesion, setValesSesion] = useState<ValeEmpleado[]>([]);
   const [loadingVales, setLoadingVales] = useState(false);
   const [profesionales, setProfesionales] = useState<Profesional[]>([]);
+  const [profesionalesComisiones, setProfesionalesComisiones] = useState<Profesional[]>([]);
   const [valeExpandido, setValeExpandido] = useState<number | null>(null);
 
   const [miProfesionalId, setMiProfesionalId] = useState<number | null>(null);
@@ -374,7 +377,7 @@ const cargarVales = async () => {
 
     // ← ← ← CARGAR VALES DE LA SESIÓN (SOLO del profesional logueado) ← ← ←
     if (sessionId) {
-      const urlSesion = `${apiUrl}/caja/vales/?session_caja=${sessionId}&profesional=${profesionalId}&estado=registrado&ordering=-fecha&limit=50`;
+      const urlSesion = `${apiUrl}/caja/vales/?session_caja=${sessionId}&profesional=${profesionalId}&estado=registrado&ordering=-fecha`;
       console.log('📡 Fetch vales de sesión:', urlSesion);
       const resSesion = await fetch(urlSesion, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
@@ -425,6 +428,10 @@ const cargarVales = async () => {
       if (res.ok) {
         const data = await res.json();
         setProfesionales(Array.isArray(data) ? data : (data.results || []));
+        setProfesionalesComisiones([]);
+        const idsNomina = new Set(await getProfesionalesNominaActual());
+        const lista: Profesional[] = Array.isArray(data) ? data : (data.results || []);
+        setProfesionalesComisiones(lista.filter(p => p.activo && !idsNomina.has(p.id)));
       }
     } catch (err) {
       console.error('❌ Error cargando profesionales para vales:', err);
@@ -512,7 +519,7 @@ const cargarVales = async () => {
       });
       if (!res.ok) {
         const error = await res.json();
-        throw new Error(error.monto?.[0] || error.detail || 'Error creando vale');
+        throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
       }
       const valeCreado = await res.json();
       if (nuevoVale.notificar_whatsapp) {
@@ -1250,7 +1257,7 @@ const cargarVales = async () => {
                   className="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-orange-500 focus:outline-none"
                 >
                   <option value="">Seleccionar profesional...</option>
-                  {profesionales.filter(p => p.activo).map(prof => (
+                  {profesionalesComisiones.map(prof => (
                     <option key={prof.id} value={prof.id}>
                       {prof.nombre}
                     </option>

@@ -80,6 +80,7 @@ export default function CostoFijoModal({
 }: Props) {
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [profesionales, setProfesionales] = useState<Profesional[]>([]);
+  const [profesionalesOriginales, setProfesionalesOriginales] = useState<Profesional[]>([]);
   const [beneficiarioSeleccionado, setBeneficiarioSeleccionado] = useState<number | null>(null);
   const [showNuevoProveedorModal, setShowNuevoProveedorModal] = useState(false);
   
@@ -104,6 +105,8 @@ export default function CostoFijoModal({
 
   // 🧠 LÓGICA DINÁMICA: El tipo de beneficiario se deriva directamente de la categoría
   const tipoBeneficiario = formData.categoria === 'nomina_fija' ? 'profesional' : 'proveedor';
+
+  const beneficiarioIncompatible = tipoBeneficiario === "profesional" && beneficiarioSeleccionado !== null && !profesionales.some(p => p.id === beneficiarioSeleccionado);
 
   // Cargar beneficiarios y datos al abrir
   useEffect(() => {
@@ -156,6 +159,7 @@ export default function CostoFijoModal({
         setProveedores(provData);
       }
       
+      setProfesionalesOriginales(profRes);
       setProfesionales(profRes.filter(p => p.activo === false));
     } catch (error) {
       console.error('Error cargando beneficiarios:', error);
@@ -247,9 +251,10 @@ export default function CostoFijoModal({
             <label className="block text-sm font-medium text-gray-300 mb-1">
               {tipoBeneficiario === 'proveedor' ? '🏢 Proveedor *' : '👨‍⚕️ Profesional *'}
             </label>
+            {beneficiarioIncompatible && mode === "editar" && (<div className="mb-2 rounded-lg border border-amber-600 bg-amber-900/20 p-3 text-sm text-amber-300"><p>Beneficiario anterior: {profesionalesOriginales.find(p => p.id === beneficiarioSeleccionado)?.nombre || `Profesional #${beneficiarioSeleccionado}`}</p><p>Este beneficiario no esta disponible para nomina fija. Selecciona un empleado elegible.</p></div>)}
             <div className="flex gap-2">
               <select
-                value={beneficiarioSeleccionado || ''}
+                value={beneficiarioIncompatible ? '' : (beneficiarioSeleccionado || '')}
                 onChange={(e) => setBeneficiarioSeleccionado(Number(e.target.value))}
                 className="flex-1 px-4 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-purple-500 focus:outline-none"
                 required
@@ -497,7 +502,7 @@ export default function CostoFijoModal({
           </button>
           <button
             onClick={handleSubmit}
-            disabled={loading || !beneficiarioSeleccionado}
+            disabled={loading || !beneficiarioSeleccionado || beneficiarioIncompatible}
             className="flex-1 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
           >
             {loading ? (

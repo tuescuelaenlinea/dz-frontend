@@ -1,5 +1,7 @@
+
 // app/admin/caja/vales/page.tsx
 'use client';
+import { getProfesionalesNominaActual } from '@/lib/api/costosFijos';
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -61,6 +63,7 @@ export default function ValesPage() {
   // ← Estados
   const [vales, setVales] = useState<ValeEmpleado[]>([]);
   const [profesionales, setProfesionales] = useState<Profesional[]>([]);
+  const [profesionalesComisiones, setProfesionalesComisiones] = useState<Profesional[]>([]);
   const [sesionesActivas, setSesionesActivas] = useState<CajaSession[]>([]);
   const [loading, setLoading] = useState(true);
   
@@ -131,6 +134,10 @@ export default function ValesPage() {
       if (res.ok) {
         const data = await res.json();
         setProfesionales(Array.isArray(data) ? data : (data.results || []));
+        setProfesionalesComisiones([]);
+        const idsNomina = new Set(await getProfesionalesNominaActual());
+        const lista: Profesional[] = Array.isArray(data) ? data : (data.results || []);
+        setProfesionalesComisiones(lista.filter(p => p.activo && !idsNomina.has(p.id)));
       }
     } catch (err) {
       console.error('❌ Error cargando profesionales:', err);
@@ -227,7 +234,7 @@ export default function ValesPage() {
       
       if (!res.ok) {
         const error = await res.json();
-        throw new Error(error.monto?.[0] || error.detail || 'Error creando vale');
+        throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
       }
       
       const valeCreado = await res.json();
@@ -331,7 +338,7 @@ export default function ValesPage() {
 
   // ← ← ← FORMATEAR FECHA ← ← ←
   const formatDate = (dateStr: string): string => {
-    return new Date(dateStr).toLocaleDateString('es-CO', {
+    return new Date(/^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr + 'T00:00:00' : dateStr).toLocaleDateString('es-CO', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -619,9 +626,7 @@ export default function ValesPage() {
                   className="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-purple-500 focus:outline-none"
                 >
                   <option value="">Seleccionar profesional...</option>
-                  {profesionales
-                    .filter(p => p.activo)
-                    .map(prof => (
+                  {profesionalesComisiones.map(prof => (
                       <option key={prof.id} value={prof.id}>
                         {prof.nombre}
                       </option>
@@ -703,7 +708,7 @@ export default function ValesPage() {
                   <option value="">Seleccionar sesión...</option>
                   {sesionesActivas.map(session => (
                     <option key={session.id} value={session.id}>
-                      {session.turno} - {new Date(session.fecha).toLocaleDateString('es-CO')}
+                      {session.turno} - {new Date(/^\d{4}-\d{2}-\d{2}$/.test(session.fecha) ? session.fecha + 'T00:00:00' : session.fecha).toLocaleDateString('es-CO')}
                     </option>
                   ))}
                 </select>

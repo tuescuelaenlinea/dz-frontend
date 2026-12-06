@@ -408,8 +408,8 @@ export default function CalcularComisionesModal({
     const comisionesValidas = filterValidIds(selectedComisiones);
     const valesValidos = filterValidIds(selectedVales);
     
-    if (comisionesValidas.length === 0 && valesValidos.length === 0) {
-      setUiError('Selecciona al menos una comisión o vale para procesar');
+    if (comisionesValidas.length === 0) {
+      setUiError('Selecciona al menos una comisión para procesar');
       return;
     }
     
@@ -448,6 +448,9 @@ ${notasPago ? `📝 Notas: ${notasPago}` : ''}`;
       // ← ← ← CONSTRUIR PAYLOAD VALIDADO
       const payload = {
         comisiones_ids: comisionesValidas,
+        total_comisiones_confirmado: totalComisiones.toFixed(2),
+        total_vales_confirmado: totalVales.toFixed(2),
+        monto_neto_confirmado: montoNeto.toFixed(2),
         vales_ids: valesValidos,
         propinas_ids: [],  // ← ← ← Mantener compatibilidad con backend
         notas: notasPago?.trim() || '',
@@ -509,7 +512,11 @@ ${notasPago ? `📝 Notas: ${notasPago}` : ''}`;
     // ← ← ← CORREGIDO: Verificar que backendError es string antes de usar métodos
     const errorLower = typeof backendError === 'string' ? backendError.toLowerCase() : '';
 
-    if (errorLower.includes('comisión') || errorLower.includes('cita')) {
+    if (errorLower.includes('importes de la liquidacion') || errorLower.includes('confirmar nuevamente los importes')) {
+      alert('Los importes deben verificarse nuevamente. No se registro el pago. Se actualizara la liquidacion.');
+      await handleCalcular();
+      return;
+    } else if (errorLower.includes('comisión') || errorLower.includes('cita')) {
       setUiError(`Verificación de datos: ${backendError}`);
     } else if (result?.status === 0) {
   setUiError('No se encontraron comisiones válidas para pagar. Verifica el rango de fechas.');
@@ -562,7 +569,7 @@ throw new Error(errorToThrow);
   const formatDate = useCallback((dateStr: string): string => {
     if (!dateStr) return '-';
     try {
-      return new Date(dateStr).toLocaleDateString('es-CO', {
+      return new Date(/^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr + 'T00:00:00' : dateStr).toLocaleDateString('es-CO', {
         day: '2-digit', month: 'short', year: 'numeric'
       });
     } catch {
