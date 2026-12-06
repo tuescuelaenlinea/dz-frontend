@@ -1,7 +1,7 @@
 // components/admin/CitasTab.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import EditCitaModal from './EditCitaModal';
 import ProfessionalModal from '../booking/ProfessionalModal';
 import PaymentMethodModal from '../booking/PaymentMethodModal';
@@ -295,6 +295,8 @@ export default function CitasTab() {
   };
 
    // ← Actualizar profesional (backend + frontend)
+  const reasignandoProfesionalRef = useRef(false);
+
   const handleProfesionalSelected = async (profesional: Profesional) => {
     if (!citaEditandoId) {
       console.error('❌ [CitasTab] No hay cita seleccionada para actualizar');
@@ -303,6 +305,9 @@ export default function CitasTab() {
     
     console.log('👨‍⚕️ [CitasTab] Asignando profesional:', profesional.nombre, '(ID:', profesional.id, ')');
     
+    if (reasignandoProfesionalRef.current) return;
+    reasignandoProfesionalRef.current = true;
+
     try {
       const token = localStorage.getItem('admin_token');
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8080/api';
@@ -319,11 +324,12 @@ export default function CitasTab() {
       });
       
       if (!updateRes.ok) {
-        const errorText = await updateRes.text();
-        console.error('❌ [CitasTab] Error actualizando profesional:', errorText);
-        alert('Error al asignar el profesional: ' + errorText);
+        const datos = await updateRes.json().catch(() => ({}));
+        const detalle = datos.profesional || datos.error || datos.detail || datos.non_field_errors;
+        alert(Array.isArray(detalle) ? detalle.join(String.fromCharCode(32)) : String(detalle || updateRes.statusText || updateRes.status));
         return;
       }
+
       
       const citaActualizada = await updateRes.json();
       console.log('✅ [CitasTab] Profesional asignado en backend:', citaActualizada);
@@ -344,6 +350,7 @@ export default function CitasTab() {
       console.error('❌ [CitasTab] ERROR crítico asignando profesional:', err);
       alert('Error al asignar el profesional: ' + err.message);
     } finally {
+      reasignandoProfesionalRef.current = false;
       setProfesionalModalOpen(false);
       setCitaSeleccionada(null);
       setCitaEditandoId(null);

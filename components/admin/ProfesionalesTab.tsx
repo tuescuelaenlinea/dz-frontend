@@ -1,6 +1,6 @@
 // components/admin/ProfesionalesTab.tsx
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import EditCitaModal from './EditCitaModal';
 import ProfessionalModal from '../booking/ProfessionalModal';
 import PaymentMethodModal from '../booking/PaymentMethodModal';
@@ -645,9 +645,14 @@ const handleOpenProductosModal = async (cita: Cita) => {
   };
 
   // ← Actualizar profesional
+  const reasignandoProfesionalRef = useRef(false);
+
   const handleProfesionalSelected = async (profesional: Profesional) => {
     if (!citaEditandoId) return;
     
+    if (reasignandoProfesionalRef.current) return;
+    reasignandoProfesionalRef.current = true;
+
     try {
       const token = localStorage.getItem('admin_token');
       
@@ -662,6 +667,12 @@ const handleOpenProductosModal = async (cita: Cita) => {
         }),
       });
       
+      if (!updateRes.ok) {
+        const datos = await updateRes.json().catch(() => ({}));
+        const detalle = datos.profesional || datos.error || datos.detail || datos.non_field_errors;
+        alert(Array.isArray(detalle) ? detalle.join(String.fromCharCode(32)) : String(detalle || updateRes.statusText || updateRes.status));
+        return;
+      }
       if (updateRes.ok) {
         const citaActualizada = await updateRes.json();
         
@@ -676,6 +687,7 @@ const handleOpenProductosModal = async (cita: Cita) => {
       console.error('❌ ERROR:', err);
       alert('Error al asignar profesional: ' + err.message);
     } finally {
+      reasignandoProfesionalRef.current = false;
       setProfesionalModalOpen(false);
       setCitaSeleccionada(null);
       setCitaEditandoId(null);
