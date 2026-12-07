@@ -1733,62 +1733,7 @@ if (emailParaVerificar) {
         }
         
         // ← ← ← 6. CALCULAR DISTRIBUCIÓN DE PROPINA EXISTENTE ← ← ←
-        if (recibo.propina_total && parseFloat(recibo.propina_total) > 0) {
-          const propina = parseFloat(recibo.propina_total);
-          const metodo = recibo.propina_metodo_distribucion || 'proporcional';
-          
-          // Obtener profesionales con servicios desde items cargados
-          const profesionalesConServicios = Array.from(
-            new Set(
-              itemsMapeados
-                .filter((item: any) => item.tipo === 'servicio' && item.profesionalId)
-                .map((item: any) => ({
-                  id: item.profesionalId,
-                  nombre: item.profesionalNombre || '',
-                  subtotal: parseFloat(item.subtotal) || 0
-                }))
-            )
-          );
-          
-          if (profesionalesConServicios.length > 0) {
-            let distribucionInicial: Array<{profesionalId: number, nombre: string, monto: number, porcentaje: number}> = [];
-            
-            if (metodo === 'equitativa') {
-              const cantidad = profesionalesConServicios.length;
-              const montoBase = propina / cantidad;
-              const residuo = propina - (montoBase * cantidad);
-              distribucionInicial = profesionalesConServicios.map((p: any, index: number) => ({
-                profesionalId: p.id,
-                nombre: p.nombre || '',
-                monto: index === cantidad - 1 ? Math.round(montoBase + residuo) : Math.round(montoBase),
-                porcentaje: Math.round(100 / cantidad)
-              }));
-            } else if (metodo === 'proporcional') {
-              const subtotalTotal = profesionalesConServicios.reduce(
-                (sum: number, p: any) => sum + p.subtotal, 0
-              );
-              if (subtotalTotal > 0) {
-                let montoRestante = propina;
-                distribucionInicial = profesionalesConServicios.map((p: any, index: number, arr: any[]) => {
-                  const porcentaje = (p.subtotal / subtotalTotal) * 100;
-                  const monto = index === arr.length - 1
-                    ? Math.round(montoRestante)
-                    : Math.round((p.subtotal / subtotalTotal) * propina);
-                  montoRestante -= monto;
-                  return {
-                    profesionalId: p.id,
-                    nombre: p.nombre || '',
-                    monto: monto,
-                    porcentaje: Math.round(porcentaje)
-                  };
-                });
-              }
-            }
-            
-            setPropinaDistribucion(distribucionInicial);
-            console.log(`💰 [CajaReciboModal] Propina distribuida: ${distribucionInicial.length} profesionales`);
-          }
-        }
+        setPropinaDistribucion((recibo.distribuciones_propina || []).filter((d: any) => d.estado !== "cancelado").map((d: any) => ({ profesionalId: Number(d.profesional), nombre: d.profesional_nombre || "", monto: Number(d.monto_propina), porcentaje: Number(d.porcentaje_aplicado) || 0 })));
       }
 
       if (datosIniciales && recibo === datosIniciales) { setAbonos([]); } else if (recibo.id) { await cargarResumenAbonos(recibo.id); }
@@ -2380,77 +2325,7 @@ if (badgeReferido) {
   // ← ← ← NUEVAS FUNCIONES PARA PROPINA Y DISTRIBUCIÓN ← ← ←
   // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
 
-  const calcularDistribucionPropina = useMemo(() => {
-    if (propinaTotal <= 0) return [];
-    
-     // ← ← ← CLAVE: Incluir TODOS los items de servicio con profesional, sin filtrar por esNuevo
-      const profesionalesConServicios = Array.from(
-        new Set(
-          items
-            .filter(item => item.tipo === 'servicio' && item.profesionalId)  // ← Sin filtro esNuevo
-            .map(item => item.profesionalId)
-        )
-      ).map(id => profesionales.find(p => p.id === id)).filter(Boolean) as Profesional[];
-      
-      if (profesionalesConServicios.length === 0) return [];
-    
-    if (propinaMetodo === 'equitativa') {
-      const montoPorPersona = propinaTotal / profesionalesConServicios.length;
-      const residuo = propinaTotal - (montoPorPersona * profesionalesConServicios.length);
-      
-      return profesionalesConServicios.map((p, index) => ({
-        profesionalId: p.id,
-        nombre: p.nombre,
-        monto: index === profesionalesConServicios.length - 1 
-          ? Math.round(montoPorPersona + residuo) 
-          : Math.round(montoPorPersona),
-        porcentaje: Math.round(100 / profesionalesConServicios.length)
-      }));
-    }
-    
-    if (propinaMetodo === 'proporcional') {
-      const subtotalesPorProfesional = new Map<number, number>();
-      
-      items
-        .filter(item => item.tipo === 'servicio' && item.profesionalId)
-        .forEach(item => {
-          const current = subtotalesPorProfesional.get(item.profesionalId!) || 0;
-          subtotalesPorProfesional.set(item.profesionalId!, current + item.subtotal);
-        });
-      
-      const totalServicios = Array.from(subtotalesPorProfesional.values()).reduce((a, b) => a + b, 0);
-      
-      if (totalServicios === 0) return [];
-      
-      let montoRestante = propinaTotal;
-      
-      return Array.from(subtotalesPorProfesional.entries()).map(([profId, subtotal], index, arr) => {
-        const profesional = profesionales.find(p => p.id === profId);
-        const porcentaje = (subtotal / totalServicios) * 100;
-        const monto = index === arr.length - 1 
-          ? Math.round(montoRestante)
-          : Math.round((porcentaje / 100) * propinaTotal);
-        
-        montoRestante -= monto;
-        
-        return {
-          profesionalId: profId,
-          nombre: profesional?.nombre || 'Desconocido',
-          monto,
-          porcentaje: Math.round(porcentaje)
-        };
-      });
-    }
-    
-    if (propinaDistribucion.length > 0) return propinaDistribucion;
-    
-    return profesionalesConServicios.map(p => ({
-      profesionalId: p.id,
-      nombre: p.nombre,
-      monto: 0,
-      porcentaje: 0
-    }));
-  }, [propinaTotal, propinaMetodo, items, profesionales, propinaDistribucion]);
+  const calcularDistribucionPropina = useMemo(() => { if (propinaTotal <= 0) return []; const grupos = new Map<number, { nombre: string; subtotal: number }>(); for (const item of items) { if (item.tipo !== "servicio" || !item.profesionalId) continue; const id = Number(item.profesionalId); const anterior = grupos.get(id); grupos.set(id, { nombre: profesionales.find(p => p.id === id)?.nombre || item.profesionalNombre || "", subtotal: (anterior?.subtotal || 0) + Math.round(Number(item.subtotal) * 100) }); } const lista = Array.from(grupos.entries()).sort((a,b) => a[0]-b[0]); if (!lista.length) return []; const totalCentavos = Math.round(propinaTotal * 100); if (propinaMetodo === "manual") return lista.map(([id,p]) => { const monto = propinaDistribucion.find(d => d.profesionalId === id)?.monto || 0; return { profesionalId: id, nombre: p.nombre, monto, porcentaje: Math.round(monto * 100 / propinaTotal) }; }); const pesos = lista.map(([,p]) => propinaMetodo === "equitativa" ? 1 : p.subtotal); const suma = pesos.reduce((a,b) => a+b,0); if (suma <= 0) return []; let acumulado = 0; let asignado = 0; return lista.map(([id,p],i) => { acumulado += pesos[i]; const objetivo = Math.round(totalCentavos * acumulado / suma); const monto = (objetivo-asignado)/100; asignado = objetivo; return { profesionalId: id, nombre: p.nombre, monto, porcentaje: Math.round(monto * 100 / propinaTotal) }; }); }, [propinaTotal, propinaMetodo, items, profesionales, propinaDistribucion]);
 
   const validarServiciosConProfesional = (): { valido: boolean; serviciosSinProfesional: ReciboItem[] } => {
     const serviciosSinProfesional = items.filter(
@@ -2544,6 +2419,7 @@ const handleAbrirPlanReferidos = async () => {
         total: total,
         propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
         propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
+        ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
         metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
         session_caja: sessionCajaId,
         cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : (clienteNombre?.trim() || 'Movimiento Operativo'),
@@ -2591,6 +2467,7 @@ const handleAbrirModalAbono = async () => {
                 total: total,
                 propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
                 propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
+                ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
                 metodo_pago: (tipoRecibo === 'venta' || tipoRecibo === 'entrada') ? metodoPago : null,  // ← ← ← CAMBIO: incluir entrada
                 session_caja: sessionCajaId,
                 cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : (clienteNombre?.trim() || 'Movimiento Operativo'),
@@ -2658,6 +2535,7 @@ const handleAbrirModalAbono = async () => {
           total: total,
           propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
           propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
+          ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
           metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
           // ← ← ← session_caja: puede ser undefined si no hay sesión activa (TypeScript lo acepta)
           session_caja: sessionCajaId,
@@ -2691,7 +2569,7 @@ const handleAbrirModalAbono = async () => {
               cantidad: item.cantidad,
               precio_unitario: item.precioUnitario,
               //subtotal: item.subtotal,
-              propina_item: distribucionActual.find(d => d.profesionalId === item.profesionalId)?.monto || 0
+              propina_item: 0
             };
           }),
           
@@ -2739,52 +2617,6 @@ const handleAbrirModalAbono = async () => {
         console.log('✅ Recibo actualizado:', reciboActualizado);
 
         // ← ← ← DISTRIBUIR PROPINA: USAR useMemo DIRECTAMENTE ← ← ←
-        if (propinaTotal > 0 && distribucionActual.length > 0) {
-          const payloadPropina = sanitizeForJSON({
-              monto_propina: Math.round(propinaTotal * 100) / 100,
-              metodo: propinaMetodo,
-              distribucion: distribucionActual.map(d => ({
-                  profesional: Number(d.profesionalId),  // ← ← ← FORZAR A NUMBER
-                  monto: Math.round(d.monto * 100) / 100,
-                  porcentaje: Math.round(d.porcentaje)
-              }))
-          });
-          
-          console.log('💰 [CajaReciboModal] Payload para distribuir-propina:', payloadPropina);
-          
-          const resDist = await fetch(`${apiUrl}/caja/recibos/${reciboId}/distribuir_propina/`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-            },
-            body: JSON.stringify(payloadPropina)
-          });
-          
-          const responseText = await resDist.text();
-          console.log(`📡 Respuesta distribuir-propina [${resDist.status}]:`, responseText);
-          
-          if (!resDist.ok) {
-            console.error('❌ Error distribuyendo propina:', responseText);
-            try {
-              const errorData = JSON.parse(responseText);
-              alert(`⚠️ Error: ${errorData.detail || JSON.stringify(errorData)}`);
-            } catch {
-              alert(`⚠️ Error: ${responseText.substring(0, 200)}`);
-            }
-          } else {
-            try {
-              const distResult = JSON.parse(responseText);
-              console.log('✅ Propina distribuida:', distResult);
-              /* Confirmacion exitosa omitida */;
-            } catch {
-              console.log('✅ Propina distribuida (respuesta no JSON)');
-            }
-          }
-        }
-          
-        /* Confirmacion exitosa omitida */;
-        
         onReciboActualizado?.(reciboActualizado);
         handleClose();
         
@@ -2994,6 +2826,7 @@ if (metodoPago === 'pendiente') {
         total: total,
         propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
         propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
+        ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
         metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
         // ← ← ← session_caja: requerido para creación, TypeScript acepta el valor
         session_caja: sessionCajaId,
@@ -3030,7 +2863,7 @@ if (metodoPago === 'pendiente') {
             cantidad: item.cantidad,
             precio_unitario: item.precioUnitario,
             subtotal: item.subtotal,
-            propina_item: propinaDistribucion.find(d => d.profesionalId === item.profesionalId)?.monto || 0
+            propina_item: 0
           };
         })
       };
@@ -3054,29 +2887,6 @@ if (metodoPago === 'pendiente') {
         console.log('🔍 [handleGuardar] Items EN MEMORIA después de POST:', items.map(i => ({
             id: i.id, desc: i.descripcion, esNuevo: i.esNuevo, citaId: i.citaId
         })));
-
-      if (propinaTotal > 0) {
-        const distribucionActual = calcularDistribucionPropina;  // ← Usar useMemo
-        
-        if (distribucionActual.length > 0) {
-          await fetch(`${apiUrl}/caja/recibos/${reciboCreado.id}/distribuir_propina/`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-            },
-            body: JSON.stringify({
-              monto_propina: propinaTotal,
-              metodo: propinaMetodo,
-              distribucion: distribucionActual.map(d => ({
-                profesional: d.profesionalId,
-                monto: d.monto,
-                porcentaje: d.porcentaje
-              }))
-            })
-          });
-        }
-      }
 
       if (estadoRecibo === 'publicado') {
         const payloadPublicar: any = {};
@@ -3152,7 +2962,7 @@ const handleGuardarConPayload = async (payloadBase: any, skipClose: boolean = fa
           descripcion: item.descripcion,
           cantidad: item.cantidad,
           precio_unitario: item.precioUnitario,
-          propina_item: propinaDistribucion.find(d => d.profesionalId === item.profesionalId)?.monto || 0
+          propina_item: 0
         };
       })
     };
@@ -3188,21 +2998,6 @@ const handleGuardarConPayload = async (payloadBase: any, skipClose: boolean = fa
       return reciboCreado; // ← ← ← RETORNAR
     }
 
-    if (propinaTotal > 0) {
-      const distribucionActual = calcularDistribucionPropina;
-      if (distribucionActual.length > 0) {
-        await fetch(`${apiUrl}/caja/recibos/${reciboCreado.id}/distribuir_propina/`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) },
-          body: JSON.stringify({
-            monto_propina: propinaTotal,
-            metodo: propinaMetodo,
-            distribucion: distribucionActual.map(d => ({ profesional: d.profesionalId, monto: d.monto, porcentaje: d.porcentaje }))
-          })
-        });
-      }
-    }
-    
     if (!skipClose) {
       /* Confirmacion exitosa omitida */;
       onReciboCreado?.(reciboCreado);
@@ -3327,6 +3122,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
           total: Math.round(total * 100) / 100,
           propina_total: Math.round(propinaTotal * 100) / 100,
           propina_metodo_distribucion: propinaTotal > 0 ? propinaMetodo : null,
+          ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
           metodo_pago: payloadBase.metodo_pago,
           session_caja: sessionCajaId,
           cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : (clienteNombre?.trim() || 'Movimiento Operativo'),
@@ -3532,6 +3328,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
             total: total,
             propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
             propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
+            ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
             metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
             session_caja: sessionCajaId,
             cliente_nombre: tipoRecibo === 'venta'
@@ -4589,6 +4386,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                             estado: 'borrador',
                             subtotal, descuento, total, propina_total: propinaTotal,
                             propina_metodo_distribucion: propinaTotal > 0 ? propinaMetodo : null,
+                            ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
                             metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
                             session_caja: sessionCajaId,
                             cliente_nombre: clienteNombre?.trim() || 'No proporcionado',
@@ -5002,6 +4800,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       total: total,
                       propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
                       propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
+                      ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
                       metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
                       session_caja: sessionCajaId,
                       cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : '',
@@ -5043,6 +4842,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       total: total,
                       propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
                       propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
+                      ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
                       metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
                       session_caja: sessionCajaId,
                       cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : '',
