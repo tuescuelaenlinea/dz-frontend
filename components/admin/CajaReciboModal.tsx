@@ -288,6 +288,7 @@ export default function CajaReciboModal({
   
   // ← Datos auxiliares
   const [profesionales, setProfesionales] = useState<Profesional[]>([]);
+  const [profesionalesListos, setProfesionalesListos] = useState(false); const [reintentoProfesionales, setReintentoProfesionales] = useState(0);
   const [citaSeleccionada, setCitaSeleccionada] = useState<number | null>(null);
 
   // ← ← ← NUEVOS ESTADOS PARA FLUJO DE ABONOS ← ← ←
@@ -1456,8 +1457,8 @@ const registrarAbonoEnCitas = async (montoAbono: number, metodoPago: string) => 
   }
 };
 
-  const cargarReciboParaEditar = async (datosIniciales?: any) => {
-    if (!reciboParaEditarId) return;
+  const cargarReciboParaEditar = async (datosIniciales?: any, idObjetivo = reciboParaEditarId) => {
+    if (!idObjetivo) return;
     
     setLoading(true);
     setItemsQuitados([]);  // ← ← ← NUEVO
@@ -1465,7 +1466,7 @@ const registrarAbonoEnCitas = async (montoAbono: number, metodoPago: string) => 
     
     try {
       // ← ← ← 1. CARGAR RECIBO DESDE API ← ← ←
-      let recibo = datosIniciales; if (!(recibo && recibo.id === reciboParaEditarId && recibo.codigo_recibo && recibo.tipo && recibo.estado === "borrador" && Array.isArray(recibo.items) && recibo.items.length === 0 && ["subtotal","descuento","total","propina_total"].every(k => recibo[k] != null && Number(recibo[k]) === 0) && ["cliente_nombre","cliente_email","cliente_telefono","metodo_pago","notas"].every(k => k in recibo))) { const res = await fetch(`${apiUrl}/caja/recibos/${reciboParaEditarId}/`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); if (!res.ok) throw new Error("Error cargando recibo"); recibo = await res.json(); }
+      let recibo = datosIniciales; if (!(recibo && recibo.id === idObjetivo && recibo.codigo_recibo && recibo.tipo && recibo.estado === "borrador" && Array.isArray(recibo.items) && recibo.items.length === 0 && ["subtotal","descuento","total","propina_total"].every(k => recibo[k] != null && Number(recibo[k]) === 0) && ["cliente_nombre","cliente_email","cliente_telefono","metodo_pago","notas"].every(k => k in recibo))) { const res = await fetch(`${apiUrl}/caja/recibos/${idObjetivo}/`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); if (!res.ok) throw new Error("Error cargando recibo"); recibo = await res.json(); }
       console.log('✅ [CajaReciboModal] Recibo cargado:', recibo.codigo_recibo);
       
       // ← ← ← 2. LIMPIAR ESTADO ANTES DE CARGAR (CRÍTICO) ← ← ←
@@ -1484,7 +1485,7 @@ let descuentoReferidoTotal = 0;
 let descuentoAliadoCalculadoLocal = 0;
 
 // 1. Calcular descuento de referido desde badges
-try {
+if (!(datosIniciales && recibo === datosIniciales)) try {
     const resRef = await fetch(
         `${apiUrl}/plan-referido/?recibo_aplicado=${recibo.id}&estado=pendiente`,
         { headers: token ? { 'Authorization': `Bearer ${token}` } : {} }
@@ -1790,9 +1791,7 @@ if (emailParaVerificar) {
         }
       }
 
-      if (recibo.id) {
-        await cargarResumenAbonos(recibo.id);
-      }
+      if (datosIniciales && recibo === datosIniciales) { setAbonos([]); } else if (recibo.id) { await cargarResumenAbonos(recibo.id); }
       // ← ← ← NUEVO: Cargar badges de referido ← ← ←
       if (datosIniciales && recibo === datosIniciales) { setBadgesReferido([]); } else { await cargarBadgesReferido(recibo.id); }
 
@@ -2007,24 +2006,24 @@ if (emailParaVerificar) {
   }, [items.length, modoEdicion, reciboId]);
 
   // ← Cargar profesionales para propinas
+  const requiereProfesionales = items.some(i => i.tipo === "servicio") || propinaTotal > 0;
   useEffect(() => {
-    if (isOpen && tipoRecibo === 'venta') {
-      const cargarProfesionales = async () => {
-        try {
-          const res = await fetch(`${apiUrl}/profesionales/?activo=true`, {
-            headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-          });
-          if (res.ok) {
-            const data = await res.json();
-            setProfesionales(Array.isArray(data) ? data : (data.results || []));
-          }
-        } catch (err) {
-          console.error('❌ Error cargando profesionales:', err);
-        }
-      };
-      cargarProfesionales();
-    }
-  }, [isOpen, tipoRecibo, apiUrl, token]);
+    setProfesionalesListos(false);
+    if (!isOpen || tipoRecibo !== "venta" || !requiereProfesionales) return;
+    const controller = new AbortController();
+    const cargarProfesionales = async () => {
+      try {
+        const res = await fetch(`${apiUrl}/profesionales/?activo=true`, { signal: controller.signal, headers: token ? { Authorization: `Bearer ${token}` } : {} });
+        if (!res.ok) throw new Error("Error cargando profesionales");
+        const data = await res.json();
+        const lista = Array.isArray(data) ? data : data.results;
+        if (!Array.isArray(lista)) throw new Error("Respuesta invalida");
+        if (!controller.signal.aborted) { setProfesionales(lista); setProfesionalesListos(true); }
+      } catch (err) { if (!controller.signal.aborted) { setProfesionalesListos(false); console.error(err); } }
+    };
+    cargarProfesionales();
+    return () => controller.abort();
+  }, [isOpen, tipoRecibo, requiereProfesionales, apiUrl, token, reintentoProfesionales]);
 
   // ← ← ← BUSCAR SERVICIOS/PRODUCTOS (debounce) ← ← ←
   useEffect(() => {
@@ -3132,6 +3131,7 @@ if (metodoPago === 'pendiente') {
   // ← ← ← AGREGAR ESTAS FUNCIONES AUXILIARES ← ← ←
 
 const handleGuardarConPayload = async (payloadBase: any, skipClose: boolean = false): Promise<any> => {
+  if (tipoRecibo === "venta" && propinaTotal > 0 && (!profesionalesListos || profesionales.length === 0)) { setReintentoProfesionales(v => v + 1); alert("Espere la carga de profesionales y vuelva a intentar."); return; }
   setLoading(true);
   try {
     const payload = {
@@ -3184,8 +3184,7 @@ const handleGuardarConPayload = async (payloadBase: any, skipClose: boolean = fa
 
     if (reciboCreado.nuevo_borrador_id) {
       /* Confirmacion exitosa omitida */;
-      setReciboId(reciboCreado.nuevo_borrador_id);
-      await cargarReciboParaEditar();
+      setReciboId(reciboCreado.nuevo_borrador_id); await cargarReciboParaEditar(undefined, reciboCreado.nuevo_borrador_id);
       return reciboCreado; // ← ← ← RETORNAR
     }
 
@@ -3249,6 +3248,7 @@ const sanitizeForJSON = (value: any): any => {
 
 // ← ← ← AGREGAR 'silentMode' como segundo parámetro opcional
 const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: boolean = false) => {
+  if (tipoRecibo === "venta" && propinaTotal > 0 && (!profesionalesListos || profesionales.length === 0)) { setReintentoProfesionales(v => v + 1); alert("Espere la carga de profesionales y vuelva a intentar."); if (silentMode) throw new Error("Profesionales no disponibles"); return; }
     
       // ← ← ← PREVENIR EJECUCIÓN DUPLICADA EN STRICT MODE ← ← ←
     if (loading) {
