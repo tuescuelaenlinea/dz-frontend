@@ -69,6 +69,7 @@ interface CajaReciboModalProps {
   onClose: () => void;
   sessionCajaId?: number;  // ← ← ← OPCIONAL (con ?)
   reciboParaEditarId?: number | null;
+  reciboInicial?: any;
   apiUrl?: string;
   token?: string | null;
   onReciboCreado?: (recibo: any) => void;
@@ -170,6 +171,7 @@ export default function CajaReciboModal({
   onClose,
   sessionCajaId,
   reciboParaEditarId = null,
+  reciboInicial = null,
   apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.dzsalon.com/api',
   token = typeof window !== 'undefined' ? localStorage.getItem('admin_token') : null,
   onReciboCreado,
@@ -1059,7 +1061,7 @@ const cargarBadgesReferido = async (reciboIdParam: number) => {
   }
 };
 // ← ← ← NUEVA FUNCIÓN: Verificar si cliente es aliado ← ← ←
-const verificarClienteAliado = async (email: string, telefono: string, citaId?: number) => {
+const verificarClienteAliado = async (email: string, telefono: string, citaId?: number, signal?: AbortSignal) => {
   if (!email && !telefono && !citaId) {
     setInfoAliado({
       es_aliado: false,
@@ -1080,7 +1082,7 @@ const verificarClienteAliado = async (email: string, telefono: string, citaId?: 
     const res = await fetch(
       `${apiUrl}/verificar-cliente-aliado/?${params.toString()}`,
       {
-        method: 'GET',
+        method: 'GET', signal,
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
@@ -1088,8 +1090,8 @@ const verificarClienteAliado = async (email: string, telefono: string, citaId?: 
       }
     );
 
-    if (res.ok) {
-      const data = await res.json();
+    if (signal?.aborted) return; if (res.ok) {
+      const data = await res.json(); if (signal?.aborted) return;
       console.log('✅ [verificarClienteAliado] Respuesta:', data);
       setInfoAliado({
         es_aliado: data.es_aliado || false,
@@ -1108,7 +1110,7 @@ const verificarClienteAliado = async (email: string, telefono: string, citaId?: 
         cliente_aliado_id: null
       });
     }
-  } catch (error) {
+  } catch (error) { if (signal?.aborted) return;
     console.error('❌ [verificarClienteAliado] Error:', error);
     setInfoAliado({
       es_aliado: false,
@@ -1347,35 +1349,17 @@ const handleRegistrarMovimientoOperativo = async () => {
 
 
 // ← ← ← NUEVO useEffect: Verificar aliado cuando cambian datos del cliente ← ← ←
+const emailAliado = (clienteEmail || "").trim().toLowerCase() === "no@proporcionado.com" ? "" : (clienteEmail || "").trim();
+const telefonoAliado = ["no proporcionado", "no proporcionado com"].includes((clienteTelefono || "").trim().toLowerCase()) ? "" : (clienteTelefono || "").trim();
+const citaAliadoId = items.find(i => i.tipo === "servicio" && i.citaId)?.citaId;
 useEffect(() => {
-  // Solo verificar en modo venta y si hay datos del cliente
-  if (tipoRecibo !== 'venta') {
-    setInfoAliado({
-      es_aliado: false,
-      porcentaje: 0,
-      aliado_nombre: '',
-      convenio_id: null,
-      cliente_aliado_id: null
-    });
+  if (!isOpen) return;
+  if (tipoRecibo !== "venta" || (!emailAliado && !telefonoAliado && !citaAliadoId)) {
+    setInfoAliado({ es_aliado: false, porcentaje: 0, aliado_nombre: "", convenio_id: null, cliente_aliado_id: null });
     return;
   }
-
-  // Buscar la primera cita de servicio para obtener el cliente
-  const primeraCitaServicio = items.find(i => i.tipo === 'servicio' && i.citaId);
-  
-  if (clienteEmail || clienteTelefono || primeraCitaServicio?.citaId) {
-    // Debounce para no hacer muchas llamadas mientras se escribe
-    const timeoutId = setTimeout(() => {
-      verificarClienteAliado(
-        clienteEmail, 
-        clienteTelefono, 
-        primeraCitaServicio?.citaId
-      );
-    }, 500);
-
-    return () => clearTimeout(timeoutId);
-  }
-}, [clienteEmail, clienteTelefono, items, tipoRecibo]);
+  const controller = new AbortController(); const timeoutId = setTimeout(() => { verificarClienteAliado(emailAliado, telefonoAliado, citaAliadoId, controller.signal); }, 500); return () => { clearTimeout(timeoutId); controller.abort(); };
+}, [isOpen, emailAliado, telefonoAliado, citaAliadoId, tipoRecibo, apiUrl, token]);
 
 
   // ← ← ← REEMPLAZAR el useEffect existente por este ← ← ←
@@ -1405,7 +1389,7 @@ montoPagarEditedRef.current = true;  // ← ← ← MARCAR COMO EDITADO MANUALME
   // ← ← ← CARGAR RECIBO PARA EDITAR ← ← ←
   useEffect(() => {
     if (isOpen && reciboParaEditarId) {
-      cargarReciboParaEditar();
+      cargarReciboParaEditar(reciboInicial);
     }
   }, [isOpen, reciboParaEditarId]);
 
@@ -1472,7 +1456,7 @@ const registrarAbonoEnCitas = async (montoAbono: number, metodoPago: string) => 
   }
 };
 
-  const cargarReciboParaEditar = async () => {
+  const cargarReciboParaEditar = async (datosIniciales?: any) => {
     if (!reciboParaEditarId) return;
     
     setLoading(true);
@@ -1481,17 +1465,7 @@ const registrarAbonoEnCitas = async (montoAbono: number, metodoPago: string) => 
     
     try {
       // ← ← ← 1. CARGAR RECIBO DESDE API ← ← ←
-      const res = await fetch(`${apiUrl}/caja/recibos/${reciboParaEditarId}/`, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      });
-      
-      if (!res.ok) {
-        const errorText = await res.text();
-        console.error('❌ Error cargando recibo:', errorText);
-        throw new Error('Error cargando recibo');
-      }
-      
-      const recibo = await res.json();
+      let recibo = datosIniciales; if (!(recibo && recibo.id === reciboParaEditarId && recibo.codigo_recibo && recibo.tipo && recibo.estado === "borrador" && Array.isArray(recibo.items) && recibo.items.length === 0 && ["subtotal","descuento","total","propina_total"].every(k => recibo[k] != null && Number(recibo[k]) === 0) && ["cliente_nombre","cliente_email","cliente_telefono","metodo_pago","notas"].every(k => k in recibo))) { const res = await fetch(`${apiUrl}/caja/recibos/${reciboParaEditarId}/`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); if (!res.ok) throw new Error("Error cargando recibo"); recibo = await res.json(); }
       console.log('✅ [CajaReciboModal] Recibo cargado:', recibo.codigo_recibo);
       
       // ← ← ← 2. LIMPIAR ESTADO ANTES DE CARGAR (CRÍTICO) ← ← ←
@@ -1539,8 +1513,8 @@ let infoAliadoLocal: InfoAliado = {
 };
 
 // Preparar parámetros para verificarClienteAliado
-const emailParaVerificar = recibo.cliente_email || '';
-const telefonoParaVerificar = recibo.cliente_telefono || '';
+const emailParaVerificar = (recibo.cliente_email || '').trim().toLowerCase() === 'no@proporcionado.com' ? '' : (recibo.cliente_email || '').trim();
+const telefonoParaVerificar = ['no proporcionado', 'no proporcionado com'].includes((recibo.cliente_telefono || '').trim().toLowerCase()) ? '' : (recibo.cliente_telefono || '').trim();
 const citaIdParaVerificar = recibo.items?.find((i: any) => i.tipo_item === 'servicio' && i.cita)?.cita_id;
 
 if (emailParaVerificar || telefonoParaVerificar || citaIdParaVerificar) {
@@ -1623,7 +1597,7 @@ setDescuento(descuentoManualCalculado);
       setClienteEmail(recibo.cliente_email || 'No@proporcionado.com');
 
       // ← ← ← NUEVO: Buscar y establecer clienteSeleccionadoId si el cliente existe ← ← ←
-if (recibo.cliente_email && recibo.cliente_email !== 'No@proporcionado.com') {
+if (emailParaVerificar) {
   try {
     // Buscar usuario por email
     const usuariosRes = await fetch(
@@ -1820,7 +1794,7 @@ if (recibo.cliente_email && recibo.cliente_email !== 'No@proporcionado.com') {
         await cargarResumenAbonos(recibo.id);
       }
       // ← ← ← NUEVO: Cargar badges de referido ← ← ←
-      await cargarBadgesReferido(recibo.id);
+      if (datosIniciales && recibo === datosIniciales) { setBadgesReferido([]); } else { await cargarBadgesReferido(recibo.id); }
 
       if (recibo.tipo === 'salida' && recibo.estado === 'borrador') {
         try {
@@ -2034,7 +2008,7 @@ if (recibo.cliente_email && recibo.cliente_email !== 'No@proporcionado.com') {
 
   // ← Cargar profesionales para propinas
   useEffect(() => {
-    if (isOpen && tipoRecibo === 'venta' && items.length === 0) {
+    if (isOpen && tipoRecibo === 'venta') {
       const cargarProfesionales = async () => {
         try {
           const res = await fetch(`${apiUrl}/profesionales/?activo=true`, {
@@ -2050,7 +2024,7 @@ if (recibo.cliente_email && recibo.cliente_email !== 'No@proporcionado.com') {
       };
       cargarProfesionales();
     }
-  }, [isOpen, tipoRecibo, items.length, apiUrl, token]);
+  }, [isOpen, tipoRecibo, apiUrl, token]);
 
   // ← ← ← BUSCAR SERVICIOS/PRODUCTOS (debounce) ← ← ←
   useEffect(() => {
@@ -2552,11 +2526,7 @@ const quitarItemDelRecibo = (itemId: string) => {
   console.log(`✅ Item quitado: ${item.descripcion} | itemsQuitados:`, itemsQuitados);
 };
 // ← ← ← AGREGAR ESTE useEffect PARA CARGAR ABONOS ← ← ←
-useEffect(() => {
-  if (isOpen && reciboId && modoEdicion) {
-    cargarResumenAbonos(reciboId);
-  }
-}, [isOpen, reciboId, modoEdicion]);
+// CAJ10: resumen de abonos centralizado en la carga del recibo.
 
 // ← ← ← NUEVA FUNCIÓN: Abrir modal de Plan de Referidos con auto-guardado ← ← ←
 const handleAbrirPlanReferidos = async () => {

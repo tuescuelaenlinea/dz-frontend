@@ -209,6 +209,7 @@ export default function CajaPage() {
 
   // ← ← ← AGREGAR: Para almacenar el ID del recibo borrador recién creado
   const [nuevoReciboDraftId, setNuevoReciboDraftId] = useState<number | null>(null);
+  const [nuevoReciboInicial, setNuevoReciboInicial] = useState<any>(null);
 
   // ← ← ← NUEVO: Estado para modal de impresión de recibo
   const [modalReciboImpresionOpen, setModalReciboImpresionOpen] = useState(false);
@@ -1568,7 +1569,7 @@ const handleCrearReciboConTipo = async (tipo: 'venta' | 'entrada') => {
     if (!res.ok) throw new Error('Error creando recibo borrador');
     
     const data = await res.json();
-    setNuevoReciboDraftId(data.id);
+    setNuevoReciboInicial(data); setNuevoReciboDraftId(data.id);
     setModalNuevoReciboOpen(true);
     console.log(`✅ Recibo ${tipo} borrador creado: ${data.codigo_recibo} (ID: ${data.id}) | Fecha: ${fechaColombia}`);
   } catch (err: any) {
@@ -1622,7 +1623,7 @@ const handleCrearReciboSalida = async () => {
     if (!res.ok) throw new Error('Error creando recibo de salida');
     
     const data = await res.json();
-    setNuevoReciboDraftId(data.id);
+    setNuevoReciboInicial(data); setNuevoReciboDraftId(data.id);
     setModalEditarReciboOpen(true);
     setReciboEditarId(data.id);
     console.log(`✅ Recibo SALIDA borrador creado: ${data.codigo_recibo} (ID: ${data.id}) | Fecha: ${fechaColombia}`);
@@ -4791,10 +4792,10 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
     isOpen={modalNuevoReciboOpen}
     onClose={() => {
       setModalNuevoReciboOpen(false);
-      setNuevoReciboDraftId(null);
+      setNuevoReciboInicial(null); setNuevoReciboDraftId(null);
     }}
     sessionCajaId={sessionActiva?.id}
-    reciboParaEditarId={nuevoReciboDraftId}
+    reciboParaEditarId={nuevoReciboDraftId} reciboInicial={nuevoReciboInicial}
     apiUrl={apiUrl}
     token={token}
     // ← ← ← NUEVA PROP ← ← ←
@@ -4802,7 +4803,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
     onReciboCreado={(recibo) => {
       cargarDatosCaja();
       setModalNuevoReciboOpen(false);
-      setNuevoReciboDraftId(null);
+      setNuevoReciboInicial(null); setNuevoReciboDraftId(null);
     }}
     onReciboActualizado={(recibo) => {
       console.log('🔄 [CajaPage] Recibo actualizado, recargando datos...', {
@@ -4814,13 +4815,13 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
       const cacheBuster = Date.now();
       cargarDatosCaja(cacheBuster);
       setModalNuevoReciboOpen(false);
-      setNuevoReciboDraftId(null);
+      setNuevoReciboInicial(null); setNuevoReciboDraftId(null);
     }}
     onComisionesPagadas={() => {
       console.log('💰 Comisiones pagadas, actualizando caja...');
       cargarDatosCaja();
       setModalNuevoReciboOpen(false);
-      setNuevoReciboDraftId(null);
+      setNuevoReciboInicial(null); setNuevoReciboDraftId(null);
     }}
   />
 )}
