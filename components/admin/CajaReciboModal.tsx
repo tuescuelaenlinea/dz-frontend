@@ -5665,7 +5665,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                               value={dist.monto}
                               onChange={(e) => {
                                 const nuevoMonto = parseFloat(e.target.value) || 0;
-                                const nuevaDistribucion = [...propinaDistribucion];
+                                const nuevaDistribucion = calcularDistribucionPropina.map(d => ({ ...d }));
                                 const idx = nuevaDistribucion.findIndex(d => d.profesionalId === dist.profesionalId);
                                 if (idx !== -1) {
                                   nuevaDistribucion[idx] = { ...nuevaDistribucion[idx], monto: nuevoMonto };
