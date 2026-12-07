@@ -1,4 +1,5 @@
 // components/fidelizacion/WhatsAppModal.tsx
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect, useMemo } from 'react';
 import { 
   X, Send, MessageCircle, AlertCircle, CheckCircle2, Phone,
@@ -19,7 +20,7 @@ interface Props {
 const reemplazarVariables = (texto: string, cliente: ClienteFidelizacion): string => {
   if (!texto) return '';
   const fechaSugerida = cliente.fecha_sugerida
-    ? new Date(cliente.fecha_sugerida).toLocaleDateString('es-CO', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+    ? formatFechaColombia(cliente.fecha_sugerida, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
     : 'fecha por definir';
 
   const reemplazos: Record<string, string> = {

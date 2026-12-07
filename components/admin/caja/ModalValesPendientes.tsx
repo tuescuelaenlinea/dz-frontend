@@ -1,6 +1,7 @@
 // components/admin/caja/ModalValesPendientes.tsx
 'use client';
 
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 
 interface ValePendiente {
@@ -196,7 +197,7 @@ export default function ModalValesPendientes({
                           {vale.codigo_vale}
                         </span>
                         <span className="text-xs text-gray-400">
-                          {new Date(vale.fecha).toLocaleDateString('es-CO', {
+                          {formatFechaColombia(vale.fecha, {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric'

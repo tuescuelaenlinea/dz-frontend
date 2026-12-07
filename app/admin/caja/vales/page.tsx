@@ -1,6 +1,7 @@
 
 // app/admin/caja/vales/page.tsx
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { getProfesionalesNominaActual } from '@/lib/api/costosFijos';
 
 import { useState, useEffect, useMemo } from 'react';
@@ -338,7 +339,7 @@ export default function ValesPage() {
 
   // ← ← ← FORMATEAR FECHA ← ← ←
   const formatDate = (dateStr: string): string => {
-    return new Date(/^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr + 'T00:00:00' : dateStr).toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -708,7 +709,7 @@ export default function ValesPage() {
                   <option value="">Seleccionar sesión...</option>
                   {sesionesActivas.map(session => (
                     <option key={session.id} value={session.id}>
-                      {session.turno} - {new Date(/^\d{4}-\d{2}-\d{2}$/.test(session.fecha) ? session.fecha + 'T00:00:00' : session.fecha).toLocaleDateString('es-CO')}
+                      {session.turno} - {formatFechaColombia(session.fecha)}
                     </option>
                   ))}
                 </select>

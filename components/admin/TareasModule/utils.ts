@@ -1,5 +1,6 @@
 // components/admin/TareasModule/utils.ts
 
+import { parseFechaColombia } from "@/lib/dateUtils";
 import { EstadoTarea } from './types';
 
 /**
@@ -19,11 +20,7 @@ export const formatDateColombia = (date: Date): string => {
 /**
  * Convierte string ISO a Date con timezone Colombia
  */
-export const parseDateColombia = (isoString: string): Date => {
-  const date = new Date(isoString);
-  // Ajuste manual si la fecha viene en UTC y queremos hora local Colombia
-  return date;
-};
+export const parseDateColombia = (isoString: string): Date => parseFechaColombia(isoString);
 
 /**
  * Badge styles por estado

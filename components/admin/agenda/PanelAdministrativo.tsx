@@ -1,6 +1,7 @@
 // components/admin/PanelAdministrativo.tsx
 'use client';
 
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useEffect, useState } from 'react';
 
 interface EstadisticasDia {
@@ -95,7 +96,7 @@ export default function PanelAdministrativo({
   return (
     <div className="bg-white rounded-xl p-4 shadow-sm border border-gray-200 mb-6">
       <h2 className="text-base font-semibold text-gray-800 mb-3 flex items-center gap-2 whitespace-nowrap">
-        <span>📊</span> Panel Administrativo - {new Date(estadisticas.fecha + 'T12:00:00').toLocaleDateString('es-CO', { weekday: 'long', day: 'numeric', month: 'long' })}
+        <span>📊</span> Panel Administrativo - {formatFechaColombia(estadisticas.fecha, { weekday: 'long', day: 'numeric', month: 'long' })}
       </h2>
       
       {/* ← ← ← CONTENEDOR DE UNA SOLA LÍNEA CON SCROLL HORIZONTAL ← ← ← */}

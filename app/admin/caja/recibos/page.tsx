@@ -1,6 +1,7 @@
 // app/admin/caja/recibos/page.tsx
 'use client';
 
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -176,7 +177,7 @@ const cargarRecibos = async () => {
 
   // ← Formatear fecha
   const formatDate = (dateStr: string): string => {
-    return new Date(dateStr).toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -187,7 +188,7 @@ const cargarRecibos = async () => {
 
   // ← Formatear fecha corta
   const formatDateShort = (dateStr: string): string => {
-    return new Date(dateStr).toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       day: '2-digit',
       month: 'short',
       year: 'numeric'
@@ -234,7 +235,7 @@ const cargarRecibos = async () => {
       recibos.forEach(recibo => {
         // ← ← ← EXTRAER SOLO LA PARTE DE LA FECHA (YYYY-MM-DD) ← ← ←
         // Esto evita problemas de zona horaria al usar new Date()
-        const fechaStr = recibo.fecha ? new Date(recibo.fecha).toLocaleDateString('es-CO', {
+        const fechaStr = recibo.fecha ? formatFechaColombia(recibo.fecha, {
           weekday: 'long',
           day: '2-digit',
           month: 'long',

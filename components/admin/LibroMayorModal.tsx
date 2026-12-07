@@ -1,4 +1,5 @@
 'use client';
+import { getPeriodoSemanalColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 
 interface FilaLibroMayor {
@@ -50,28 +51,15 @@ export default function LibroMayorModal({
   // Calcular semana actual (domingo a sábado) al abrir
   useEffect(() => {
     if (isOpen) {
-      const hoy = new Date();
-      const diaSemana = hoy.getDay(); // 0=domingo, 6=sábado
-      const diasDesdeDomingo = diaSemana;
-      const domingo = new Date(hoy);
-      domingo.setDate(hoy.getDate() - diasDesdeDomingo);
-      const sabado = new Date(domingo);
-      sabado.setDate(domingo.getDate() + 6);
-
-      setFechaInicial(formatDateInput(domingo));
-      setFechaFinal(formatDateInput(sabado));
+      const periodo = getPeriodoSemanalColombia();
+      setFechaInicial(periodo.inicio);
+      setFechaFinal(periodo.fin);
       setSaldoInicial('0');
       setData(null);
       setGenerado(false);
     }
   }, [isOpen]);
 
-  const formatDateInput = (date: Date): string => {
-    const y = date.getFullYear();
-    const m = String(date.getMonth() + 1).padStart(2, '0');
-    const d = String(date.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  };
 
   const generarReporte = async () => {
     if (!fechaInicial || !fechaFinal) {
@@ -120,8 +108,8 @@ export default function LibroMayorModal({
       return;
     }
 
-    const fechaActual = new Date().toLocaleDateString('es-CO');
-    const horaActual = new Date().toLocaleTimeString('es-CO');
+    const fechaActual = new Date().toLocaleDateString('es-CO', { timeZone: 'America/Bogota' });
+    const horaActual = new Date().toLocaleTimeString('es-CO', { timeZone: 'America/Bogota' });
 
     const contenidoHTML = `
       <!DOCTYPE html>
@@ -558,7 +546,7 @@ export default function LibroMayorModal({
             {/* Footer del reporte */}
             <div className="mt-6 pt-4 border-t border-gray-700 text-center text-xs text-gray-500">
               <p>
-                Reporte generado el {new Date().toLocaleString('es-CO')} • DZ Salón - Sistema de Gestión
+                Reporte generado el {new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' })} • DZ Salón - Sistema de Gestión
               </p>
               <p className="mt-1">
                 Total de movimientos en el período: <span className="font-semibold text-gray-400">{data.total_movimientos}</span>

@@ -1,6 +1,7 @@
 // components/fidelizacion/ProximaCitaSugeridaModal.tsx
 'use client';
 
+import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect, useMemo } from 'react';
 import ProfessionalModal from '@/components/booking/ProfessionalModal';  
 
@@ -73,7 +74,7 @@ const formatearFecha = (fechaStr: string): string => {
 
 const sumarDias = (fecha: Date, dias: number): Date => {
   const resultado = new Date(fecha);
-  resultado.setDate(resultado.getDate() + dias);
+  resultado.setUTCDate(resultado.getUTCDate() + dias);
   return resultado;
 };
 
@@ -246,7 +247,7 @@ export default function ProximaCitaSugeridaModal({
     
     if (!clienteId || !servicioId || !ultimaFechaReal) {
       return {
-        fecha: sumarDias(new Date(), 30).toISOString().split('T')[0],
+        fecha: sumarDias(new Date(getFechaColombia() + "T00:00:00Z"), 30).toISOString().split('T')[0],
         frecuenciaDias: 30
       };
     }
@@ -260,7 +261,7 @@ export default function ProximaCitaSugeridaModal({
 
       if (!historialRes.ok) {
         return {
-          fecha: sumarDias(new Date(ultimaFechaReal), 30).toISOString().split('T')[0],
+          fecha: sumarDias(new Date(ultimaFechaReal.slice(0, 10) + "T00:00:00Z"), 30).toISOString().split('T')[0],
           frecuenciaDias: 30
         };
       }
@@ -270,13 +271,13 @@ export default function ProximaCitaSugeridaModal({
 
       if (historial.length < 2) {
         return {
-          fecha: sumarDias(new Date(ultimaFechaReal), 30).toISOString().split('T')[0],
+          fecha: sumarDias(new Date(ultimaFechaReal.slice(0, 10) + "T00:00:00Z"), 30).toISOString().split('T')[0],
           frecuenciaDias: 30
         };
       }
 
       // Calcular frecuencia promedio
-      const fechas = historial.map((c: any) => new Date(c.fecha));
+      const fechas = historial.map((c: any) => new Date(c.fecha.slice(0, 10) + "T00:00:00Z"));
       fechas.sort((a: Date, b: Date) => a.getTime() - b.getTime());
 
       let totalDias = 0;
@@ -295,7 +296,7 @@ export default function ProximaCitaSugeridaModal({
     } catch (error) {
       console.error('Error calculando fecha sugerida:', error);
       return {
-        fecha: sumarDias(new Date(ultimaFechaReal), 30).toISOString().split('T')[0],
+        fecha: sumarDias(new Date(ultimaFechaReal.slice(0, 10) + "T00:00:00Z"), 30).toISOString().split('T')[0],
         frecuenciaDias: 30
       };
     }

@@ -1,4 +1,5 @@
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { getProfesionalesNominaActual } from '@/lib/api/costosFijos';
 
 
@@ -1056,7 +1057,7 @@ const cargarVales = async () => {
                                       <div className="flex justify-between">
                                         <span className="text-gray-400">Fecha:</span>
                                         <span className="text-white">
-                                          {new Date(vale.fecha).toLocaleDateString('es-CO', {
+                                          {formatFechaColombia(vale.fecha, {
                                             day: '2-digit', month: 'short', year: 'numeric',
                                             hour: '2-digit', minute: '2-digit'
                                           })}
@@ -1161,7 +1162,7 @@ const cargarVales = async () => {
                                       <div className="flex justify-between">
                                         <span className="text-gray-400">Fecha:</span>
                                         <span className="text-white">
-                                          {new Date(vale.fecha).toLocaleDateString('es-CO', {
+                                          {formatFechaColombia(vale.fecha, {
                                             day: '2-digit', month: 'short', year: 'numeric',
                                             hour: '2-digit', minute: '2-digit'
                                           })}

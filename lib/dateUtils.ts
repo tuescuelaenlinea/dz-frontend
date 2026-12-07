@@ -27,3 +27,58 @@ export const formatDateForAPI = (dateStr: string, isEnd: boolean = false): strin
   // Inicio del día: 00:00:00 en hora local Colombia (UTC-5)
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T00:00:00-05:00`;
 };
+// SIS01 - Colombia date utilities
+export const ZONA_COLOMBIA = "America/Bogota";
+
+export const getFechaHoraColombia = (instante: Date = new Date()) => {
+  const partes = new Intl.DateTimeFormat("en-GB", {
+    timeZone: ZONA_COLOMBIA, year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23"
+  }).formatToParts(instante);
+  const p = (tipo: string) => partes.find(x => x.type === tipo)?.value || "";
+  return { fecha: `${p("year")}-${p("month")}-${p("day")}`, hora: `${p("hour")}:${p("minute")}:${p("second")}` };
+};
+
+export const getFechaColombia = (instante: Date = new Date()): string => getFechaHoraColombia(instante).fecha;
+export const getHoraColombia = (instante: Date = new Date()): string => getFechaHoraColombia(instante).hora.slice(0, 5);
+
+export const parseFechaColombia = (valor: string): Date => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) return new Date(valor + "T00:00:00-05:00");
+  const normalizado = valor.replace(" ", "T");
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(normalizado)) return new Date(normalizado + "-05:00");
+  return new Date(normalizado);
+};
+
+export const formatFechaColombia = (valor: string, opciones: Intl.DateTimeFormatOptions = {}): string => {
+  const fecha = parseFechaColombia(valor);
+  if (Number.isNaN(fecha.getTime())) return "-";
+  return fecha.toLocaleDateString("es-CO", { ...opciones, timeZone: ZONA_COLOMBIA });
+};
+
+export const getInicioMesColombia = (instante: Date = new Date()): string => getFechaColombia(instante).slice(0, 7) + "-01";
+
+export const getPeriodoSemanalColombia = (instante: Date = new Date()) => {
+  const dia = new Date(getFechaColombia(instante) + "T00:00:00Z");
+  dia.setUTCDate(dia.getUTCDate() - dia.getUTCDay());
+  const inicio = dia.toISOString().slice(0, 10);
+  dia.setUTCDate(dia.getUTCDate() + 6);
+  return { inicio, fin: dia.toISOString().slice(0, 10) };
+};
+
+export const sumarMinutosHora = (horaInicio: string, duracionMinutos: number): string => {
+  const [h, m] = horaInicio.split(":").map(Number);
+  const total = (h * 60 + m + duracionMinutos) % 1440;
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+};
+
+export const getMananaColombia = (instante: Date = new Date()): string => {
+  const dia = new Date(getFechaColombia(instante) + "T00:00:00Z");
+  dia.setUTCDate(dia.getUTCDate() + 1);
+  return dia.toISOString().slice(0, 10);
+};
+
+export const getCalendarioHoyColombia = (): Date => new Date(getFechaColombia() + "T00:00:00");
+
+export const formatFechaCalendario = (fecha: Date): string => {
+  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}-${String(fecha.getDate()).padStart(2, "0")}`;
+};

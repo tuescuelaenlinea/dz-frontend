@@ -1,5 +1,6 @@
 // /components/booking/DateTimePicker.tsx
 'use client';
+import { getMananaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 
@@ -63,10 +64,7 @@ export default function DateTimePicker({
 
   // Establecer fecha mínima (hoy + 1 día)
   useEffect(() => {
-    const today = new Date();
-    const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    setMinDate(formatDateLocal(tomorrow));
+    setMinDate(getMananaColombia());
     setAllDaySlots(generateAllDaySlots());
   }, []);
 

@@ -1,6 +1,8 @@
 // components/fidelizacion/HistorialCitasSection.tsx
 'use client';
 
+import { getFechaColombia } from "@/lib/dateUtils";
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect, useMemo } from 'react';
 import { Calendar, Phone, User, Plus, MessageCircle, Search, Loader2, Mail, Hash, Edit3 } from 'lucide-react';
 import ProximaCitaSugeridaModal from './ProximaCitaSugeridaModal';
@@ -33,21 +35,15 @@ interface Props {
 // HELPERS
 // ==========================================
 const obtenerInicioSemana = (): string => {
-  const hoy = new Date();
-  const diaSemana = hoy.getDay();
-  const diferencia = diaSemana === 0 ? -6 : 1 - diaSemana;
-  const lunes = new Date(hoy);
-  lunes.setDate(hoy.getDate() + diferencia);
-  return lunes.toISOString().split('T')[0];
+  const dia = new Date(getFechaColombia() + "T00:00:00Z");
+  dia.setUTCDate(dia.getUTCDate() - ((dia.getUTCDay() + 6) % 7) + 0);
+  return dia.toISOString().slice(0, 10);
 };
 
 const obtenerFinSemana = (): string => {
-  const hoy = new Date();
-  const diaSemana = hoy.getDay();
-  const diferencia = diaSemana === 0 ? 0 : 7 - diaSemana;
-  const domingo = new Date(hoy);
-  domingo.setDate(hoy.getDate() + diferencia);
-  return domingo.toISOString().split('T')[0];
+  const dia = new Date(getFechaColombia() + "T00:00:00Z");
+  dia.setUTCDate(dia.getUTCDate() - ((dia.getUTCDay() + 6) % 7) + 6);
+  return dia.toISOString().slice(0, 10);
 };
 
 const limpiarTelefono = (tel: string) => tel?.replace(/\D/g, '') || '';
@@ -401,7 +397,7 @@ export default function HistorialCitasSection({ apiUrl, token }: Props) {
                       <p className="font-medium text-white">{cita.servicio_nombre}</p>
                       <p className="text-xs text-gray-400 flex items-center gap-1 mt-1">
                         <Calendar className="w-3 h-3" />
-                        {new Date(cita.fecha).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {formatFechaColombia(cita.fecha, { day: 'numeric', month: 'short', year: 'numeric' })}
                       </p>
                     </td>
 
@@ -410,7 +406,7 @@ export default function HistorialCitasSection({ apiUrl, token }: Props) {
                       {cita.proxima_cita_sugerida ? (
                         <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-green-900/30 text-green-400 rounded-full text-xs font-medium border border-green-800">
                           <Calendar className="w-3.5 h-3.5" />
-                          {new Date(cita.proxima_cita_sugerida).toLocaleDateString('es-CO')}
+                          {formatFechaColombia(cita.proxima_cita_sugerida)}
                         </div>
                       ) : (
                         <button onClick={() => { setCitaIdsParaSugerir([cita.id]); setIsSugerenciaModalOpen(true); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-700 hover:bg-purple-900/50 text-gray-300 hover:text-purple-300 rounded-full text-xs font-medium border border-gray-600 hover:border-purple-700 transition-all">

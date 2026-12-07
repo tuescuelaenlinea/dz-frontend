@@ -1,6 +1,7 @@
 // app/admin/caja/page.tsx
 'use client';
 
+import { getFechaColombia, getHoraColombia, getFechaHoraColombia, formatFechaColombia, parseFechaColombia } from '@/lib/dateUtils';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import CajaReciboModal from '@/components/admin/CajaReciboModal';
@@ -160,43 +161,13 @@ interface AbonoRecibo {
 // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
 
 // Obtener fecha en formato YYYY-MM-DD en timezone Colombia
-const getColombiaDate = (): string => {
-  const now = new Date();
-  const colombiaDate = new Intl.DateTimeFormat('es-CO', {
-    timeZone: 'America/Bogota',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(now);
-  const [day, month, year] = colombiaDate.split('/');
-  return `${year}-${month}-${day}`;
-};
+const getColombiaDate = getFechaColombia;
 
 // Obtener hora en formato HH:MM en timezone Colombia
-const getColombiaTime = (): string => {
-  const now = new Date();
-  return new Intl.DateTimeFormat('es-CO', {
-    timeZone: 'America/Bogota',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  }).format(now);
-};
+const getColombiaTime = getHoraColombia;
 
 // Obtener datetime completo en formato ISO Colombia
-const getColombiaDateTime = (): string => {
-  const now = new Date();
-  const colombiaStr = new Intl.DateTimeFormat('es-CO', {
-    timeZone: 'America/Bogota',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-    hour12: false
-  }).format(now).replace(',', '');
-  // Convertir "YYYY/MM/DD HH:MM:SS" → "YYYY-MM-DDTHH:MM:SS"
-  const [datePart, timePart] = colombiaStr.split(' ');
-  const [y, m, d] = datePart.split('/');
-  return `${y}-${m}-${d}T${timePart}`;
-};
+const getColombiaDateTime = (): string => { const { fecha, hora } = getFechaHoraColombia(); return `${fecha}T${hora}`; };
 
 
 export default function CajaPage() {
@@ -713,7 +684,7 @@ useEffect(() => {
 
 // ← Formulario abrir caja
 const [formDataAbrir, setFormDataAbrir] = useState({
-fecha: new Date().toISOString().split('T')[0],
+fecha: getFechaColombia(),
 turno: 'manana' as 'manana' | 'tarde' | 'noche',
 saldo_inicial: '',
 observaciones_apertura: ''
@@ -2734,30 +2705,7 @@ const handleCerrarCaja = async () => {
   };
 
   // ← Formatear fecha - CORREGIDO PARA TIMEZONE COLOMBIA
-const formatDate = (dateStr: string): string => {
-  if (!dateStr) return '';
-  
-  // ← ← ← Si es formato YYYY-MM-DD (DateField de Django), parsear como fecha LOCAL
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    const [year, month, day] = dateStr.split('-').map(Number);
-    // new Date(year, month-1, day) crea fecha en timezone local
-    const date = new Date(year, month - 1, day);
-    return date.toLocaleDateString('es-CO', {
-      day: '2-digit',
-      month: 'short',
-    });
-  }
-  
-  // ← ← ← Para datetime completo (ISO string), forzar timezone Colombia
-  const date = new Date(dateStr);
-  return date.toLocaleDateString('es-CO', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'America/Bogota'  // ← ← ← CLAVE: Forzar timezone correcto
-  });
-};
+const formatDate = (dateStr: string): string => { if (!dateStr) return ""; return formatFechaColombia(dateStr, /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? { day: "2-digit", month: "short" } : { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); };
 
   // ← Obtener color por tipo de recibo
   const getReciboColor = (tipo: string, estado: string): string => {
@@ -2912,7 +2860,7 @@ const formatDate = (dateStr: string): string => {
             ...prev,
             fecha: getColombiaDate(),
             turno: (() => {
-            const hora = new Date().getHours();
+            const hora = Number(getHoraColombia().split(":")[0]);
             if (hora >= 6 && hora < 14) return 'manana' as const;
             if (hora >= 14 && hora < 22) return 'tarde' as const;
             return 'noche' as const;
@@ -2997,7 +2945,7 @@ const formatDate = (dateStr: string): string => {
       👤 {sesion.usuario_username}
       </p>
       <p className="text-xs text-gray-500">
-      📅 {formatDate(sesion.fecha)} • 🕐 {sesion.hora_apertura ? new Date(sesion.hora_apertura).toLocaleTimeString('es-CO', {hour:'2-digit',minute:'2-digit'}) : ''}
+      📅 {formatDate(sesion.fecha)} • 🕐 {sesion.hora_apertura ? parseFechaColombia(sesion.hora_apertura).toLocaleTimeString('es-CO', {hour:'2-digit',minute:'2-digit',timeZone:'America/Bogota'}) : ''}
       </p>
       </button>
       ))}
@@ -3518,7 +3466,7 @@ const formatDate = (dateStr: string): string => {
                                       <div className="flex justify-between">
                                         <span className="text-gray-400">Fecha:</span>
                                         <span className="text-white">
-                                          {new Date(vale.fecha).toLocaleDateString('es-CO', {
+                                          {formatFechaColombia(vale.fecha, {
                                             day: '2-digit',
                                             month: 'short',
                                             year: 'numeric',
@@ -3581,12 +3529,7 @@ const formatDate = (dateStr: string): string => {
                     )}
 
                     {/* ← ← ← SECCIÓN: VALES PENDIENTES GLOBALES (ACORDEÓN) ← ← ← */}
-                    {valesPendientes.length > 0 && (
-                      <div>
-                        <h4 className="text-xs font-semibold text-yellow-400 uppercase tracking-wider mb-2 flex items-center gap-1">
-                          <span className="w-2 h-2 bg-yellow-400 rounded-full"></span>
-                          Pendientes globales ({valesPendientes.length})
-                        </h4>
+                    <details className="group"><summary className="text-xs font-semibold text-yellow-400 uppercase tracking-wider mb-2 cursor-pointer select-none">Vales globales ({valesPendientes.length})</summary>
                         <div className="space-y-2">
                           {valesPendientes.map((vale) => {
                             const isExpanded = valeExpandido === vale.id;
@@ -3655,7 +3598,7 @@ const formatDate = (dateStr: string): string => {
                                       <div className="flex justify-between">
                                         <span className="text-gray-400">Fecha:</span>
                                         <span className="text-white">
-                                          {new Date(vale.fecha).toLocaleDateString('es-CO', {
+                                          {formatFechaColombia(vale.fecha, {
                                             day: '2-digit',
                                             month: 'short',
                                             year: 'numeric',
@@ -3739,8 +3682,8 @@ const formatDate = (dateStr: string): string => {
                             );
                           })}
                         </div>
-                      </div>
-                    )}
+                        {valesPendientes.length === 0 && <p className="text-xs text-gray-400">No hay vales pendientes globales.</p>}
+                      </details>
                   
                 </div>
               )}
@@ -4397,7 +4340,7 @@ const formatDate = (dateStr: string): string => {
                   <option value="">Seleccionar sesión...</option>
                   {sessionActiva && (
                     <option value={sessionActiva.id}>
-                      {sessionActiva.turno} - {new Date(/^\d{4}-\d{2}-\d{2}$/.test(sessionActiva.fecha) ? sessionActiva.fecha + 'T00:00:00' : sessionActiva.fecha).toLocaleDateString('es-CO')}
+                      {sessionActiva.turno} - {formatFechaColombia(sessionActiva.fecha)}
                     </option>
                   )}
                 </select>
@@ -4760,7 +4703,7 @@ const formatDate = (dateStr: string): string => {
         <div className="flex items-center gap-2 mt-1">
           {cita.fecha && (
             <span className="flex items-center gap-1 text-[10px] text-blue-300 bg-blue-900/30 px-1.5 py-0.5 rounded border border-blue-800/50 whitespace-nowrap">
-              📅 {new Date(/^\d{4}-\d{2}-\d{2}$/.test(cita.fecha) ? cita.fecha + 'T00:00:00' : cita.fecha).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })}
+              📅 {formatFechaColombia(cita.fecha, { day: '2-digit', month: 'short' })}
             </span>
           )}
           {cita.hora_inicio && (
@@ -5138,7 +5081,7 @@ const formatDate = (dateStr: string): string => {
                       {/* Footer */}
                       <div className="p-4 border-t border-gray-700 text-center text-sm text-gray-400">
                         {sesionesHistorial.length} sesión{sesionesHistorial.length !== 1 ? 'es' : ''} encontrada{sesionesHistorial.length !== 1 ? 's' : ''}
-                        {filtroFechaHistorial && ` para ${new Date(/^\d{4}-\d{2}-\d{2}$/.test(filtroFechaHistorial) ? filtroFechaHistorial + 'T00:00:00' : filtroFechaHistorial).toLocaleDateString('es-CO')}`}
+                        {filtroFechaHistorial && ` para ${formatFechaColombia(filtroFechaHistorial)}`}
                       </div>
                     </div>
                   </div>
@@ -5462,7 +5405,7 @@ const formatDate = (dateStr: string): string => {
                                     </div>
                                     <div className="text-sm text-gray-400 flex flex-wrap items-center gap-x-4 gap-y-1">
                                         <span className="flex items-center gap-1">
-                                            📅 {new Date(/^\d{4}-\d{2}-\d{2}$/.test(alerta.fecha_vencimiento) ? alerta.fecha_vencimiento + 'T00:00:00' : alerta.fecha_vencimiento).toLocaleDateString('es-CO')}
+                                            📅 {formatFechaColombia(alerta.fecha_vencimiento)}
                                         </span>
                                         <span className="flex items-center gap-1 font-medium text-white">
                                             💰 {formatMoney(alerta.monto)}
@@ -6119,7 +6062,7 @@ function ValeCard({
             {vale.codigo_vale}
           </span>
           <p className="text-xs text-gray-400 mt-0.5">
-            {new Date(vale.fecha).toLocaleDateString('es-CO', {
+            {formatFechaColombia(vale.fecha, {
               day: '2-digit',
               month: 'short',
               hour: '2-digit',

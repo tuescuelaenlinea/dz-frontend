@@ -1,5 +1,6 @@
 // app/admin/page.tsx
 'use client';
+import { getFechaColombia, getHoraColombia, sumarMinutosHora } from '@/lib/dateUtils';
 import { useState, useEffect, useMemo } from 'react';
 import { api } from '@/lib/api';
 import ProfessionalModal from '@/components/booking/ProfessionalModal';
@@ -134,20 +135,9 @@ type TabType = 'control' | 'agenda' | 'fidelizacion' | 'citas' | 'profesionales'
 
 // ← ← ← FUNCIONES AUXILIARES ← ← ←
 
-const getFechaLocal = (): string => {
-  const ahora = new Date();
-  const year = ahora.getFullYear();
-  const month = String(ahora.getMonth() + 1).padStart(2, '0');
-  const day = String(ahora.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
+const getFechaLocal = getFechaColombia;
 
-const getHoraLocal = (): string => {
-  const ahora = new Date();
-  const hours = String(ahora.getHours()).padStart(2, '0');
-  const minutes = String(ahora.getMinutes()).padStart(2, '0');
-  return `${hours}:${minutes}`;
-};
+const getHoraLocal = getHoraColombia;
 
 const formatCurrency = (value: number): string => {
   return new Intl.NumberFormat('es-CO', {
@@ -737,11 +727,7 @@ const handleCrearRecibo = async () => {
     
     if (primerServicio && primerServicio.duracion) {
       const duracionMinutos = parseInt(primerServicio.duracion.replace(/\D/g, '')) || 60;
-      const [hours, minutes] = horaInicio.split(':').map(Number);
-      const fechaInicio = new Date();
-      fechaInicio.setHours(hours, minutes, 0, 0);
-      const fechaFin = new Date(fechaInicio.getTime() + duracionMinutos * 60000);
-      horaFinBase = `${String(fechaFin.getHours()).padStart(2, '0')}:${String(fechaFin.getMinutes()).padStart(2, '0')}`;
+      horaFinBase = sumarMinutosHora(horaInicio, duracionMinutos);
     }
 
     const codigoReserva = 'DZ-' + Math.random().toString(36).substr(2, 6).toUpperCase();

@@ -1,5 +1,6 @@
 // app/admin/encuesta/page.tsx
 'use client';
+import { getFechaColombia } from "@/lib/dateUtils";
 import { useEffect, useState } from 'react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8080/api';
@@ -34,7 +35,7 @@ function getAuthHeaders(): HeadersInit {
   return token ? { Authorization: `Bearer ${token}` } : {};
 }
 const jsonHeaders = (): HeadersInit => ({ ...getAuthHeaders(), 'Content-Type': 'application/json' });
-const hoyISO = () => new Date().toISOString().slice(0, 10);
+const hoyISO = () => getFechaColombia();
 const inicioMesISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
 
 export default function AdminEncuestaPage() {

@@ -1,5 +1,7 @@
 // components/admin/CitasPendientesModal.tsx
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
+import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect, useMemo } from 'react';
 
 // ← ← ← INTERFACES TIPO SEGURAS ← ← ←
@@ -156,7 +158,7 @@ export default function CitasPendientesModal({
           cliente_email: cita.cliente_email || '',
           servicio,
           profesional,
-          fecha: cita.fecha || new Date().toISOString().split('T')[0],
+          fecha: cita.fecha || getFechaColombia(),
           hora_inicio: cita.hora_inicio || '09:00',
           hora_fin: cita.hora_fin || '10:00',
           precio_total: precioTotal,
@@ -345,7 +347,7 @@ export default function CitasPendientesModal({
                         )}
                         
                         <div className="flex items-center gap-4 mt-2 text-sm text-gray-400">
-                          <span>📅 {new Date(cita.fecha).toLocaleDateString('es-CO')}</span>
+                          <span>📅 {formatFechaColombia(cita.fecha)}</span>
                           <span>🕐 {cita.hora_inicio} - {cita.hora_fin}</span>
                         </div>
                       </div>

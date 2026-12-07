@@ -1,4 +1,6 @@
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
+import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 
 // ✅ CORRECCIÓN 2: Campos alineados al modelo Django de Aliado
@@ -70,7 +72,7 @@ export default function AliadosTab({ token, apiUrl }: AliadosTabProps) {
   
   const [formDataConvenio, setFormDataConvenio] = useState({
     porcentaje_descuento: 15,
-    fecha_inicio: new Date().toISOString().split('T')[0],
+    fecha_inicio: getFechaColombia(),
     fecha_fin: '',
     activo: true
   });
@@ -208,7 +210,7 @@ export default function AliadosTab({ token, apiUrl }: AliadosTabProps) {
         setEditingConvenio(null);
         setFormDataConvenio({
           porcentaje_descuento: 15,
-          fecha_inicio: new Date().toISOString().split('T')[0],
+          fecha_inicio: getFechaColombia(),
           fecha_fin: '',
           activo: true
         });
@@ -316,7 +318,7 @@ export default function AliadosTab({ token, apiUrl }: AliadosTabProps) {
                             setEditingConvenio(null);
                             setFormDataConvenio({
                               porcentaje_descuento: 15,
-                              fecha_inicio: new Date().toISOString().split('T')[0],
+                              fecha_inicio: getFechaColombia(),
                               fecha_fin: '',
                               activo: true
                             });
@@ -404,7 +406,7 @@ export default function AliadosTab({ token, apiUrl }: AliadosTabProps) {
                           <span className="text-gray-300">{emp.cargo || 'Sin cargo'}</span>
                           <span className="text-gray-600">|</span>
                           <span className="text-gray-400 text-xs">
-                            Vinculado: {new Date(emp.fecha_vinculacion).toLocaleDateString()}
+                            Vinculado: {formatFechaColombia(emp.fecha_vinculacion)}
                           </span>
                           <span className={`text-xs px-1.5 py-0.5 rounded ${emp.activo ? 'bg-green-900/40 text-green-400' : 'bg-red-900/40 text-red-400'}`}>
                             {emp.activo ? 'Activo' : 'Revocado'}

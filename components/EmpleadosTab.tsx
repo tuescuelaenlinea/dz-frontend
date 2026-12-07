@@ -1,5 +1,6 @@
 'use client';
 // components/EmpleadosTab.tsx
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 
 interface Empleado {
@@ -171,7 +172,7 @@ export default function EmpleadosTab({ token, apiUrl }: EmpleadosTabProps) {
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Fecha Vinculación</p>
-                  <p className="text-white">{new Date(empleado.fecha_vinculacion).toLocaleDateString()}</p>
+                  <p className="text-white">{formatFechaColombia(empleado.fecha_vinculacion)}</p>
                 </div>
               </div>
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { CostoFijoMensual, obtenerListaCompleta } from '@/lib/api/costosFijos';
 
@@ -91,8 +92,8 @@ export default function CostoFijoModal({
     monto: '',
     monto_proyectado: '',
     frecuencia: 'mensual',
-    mes_referencia: mesDefault || new Date().getMonth() + 1,
-    anio_referencia: anioDefault || new Date().getFullYear(),
+    mes_referencia: mesDefault || Number(getFechaColombia().slice(5, 7)),
+    anio_referencia: anioDefault || Number(getFechaColombia().slice(0, 4)),
     dia_pago: 1,
     metodo_pago: 'transferencia',
     referencia_pago: '',

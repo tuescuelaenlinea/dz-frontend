@@ -1,5 +1,6 @@
 'use client';
 
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 
 interface OpcionSeleccionada {
@@ -231,7 +232,7 @@ export default function ResumenValoracionCitaModal({
 
                       {/* Fecha de registro */}
                       <p className="text-xs text-gray-500">
-                        Registrado: {new Date(respuesta.fecha_registro).toLocaleString('es-CO')}
+                        Registrado: {formatFechaColombia(respuesta.fecha_registro, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                       </p>
                     </div>
                   </div>

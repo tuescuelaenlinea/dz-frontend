@@ -1,5 +1,6 @@
 // components/admin/CitaDetailAdminModal.tsx
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 
@@ -125,7 +126,7 @@ export default function CitaDetailAdminModal({
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
     });
   };
@@ -647,7 +648,7 @@ export default function CitaDetailAdminModal({
                         <div>
                           <span className="font-medium">{pago.metodo_pago_display}</span>
                           <span className="text-gray-400 text-xs ml-2">
-                            {new Date(pago.fecha_pago).toLocaleDateString('es-CO')}
+                            {formatFechaColombia(pago.fecha_pago)}
                           </span>
                         </div>
                         <div className="text-right">

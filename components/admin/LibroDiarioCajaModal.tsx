@@ -1,6 +1,7 @@
 // components/admin/LibroDiarioCajaModal.tsx
 'use client';
 
+import { getFechaColombia, formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 
 interface Transaccion {
@@ -34,7 +35,7 @@ export default function LibroDiarioCajaModal({
   token,
 }: LibroDiarioCajaModalProps) {
   // Fechas por defecto: día actual
-  const hoy = new Date().toISOString().split('T')[0];
+  const hoy = getFechaColombia();
   
   const [fechaInicial, setFechaInicial] = useState(hoy);
   const [fechaFinal, setFechaFinal] = useState(hoy);
@@ -60,8 +61,7 @@ export default function LibroDiarioCajaModal({
 
   // Formatear fecha
   const formatDate = (dateStr: string): string => {
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',

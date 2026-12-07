@@ -1,6 +1,7 @@
 // components/admin/CalcularComisionesModal.tsx
 'use client';
 
+import { getFechaColombia, getInicioMesColombia, formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect, useCallback } from 'react';
 
 // ← ← ← INTERFACES CON VALIDACIÓN DE TIPOS ← ← ←
@@ -244,10 +245,9 @@ export default function CalcularComisionesModal({
     if (isOpen) {
       cargarProfesionales();
       // ← ← ← Fechas por defecto: mes actual
-      const hoy = new Date();
-      const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
-      setFechaInicio(primerDia.toISOString().split('T')[0]);
-      setFechaFin(hoy.toISOString().split('T')[0]);
+      const instante = new Date();
+      setFechaInicio(getInicioMesColombia(instante));
+      setFechaFin(getFechaColombia(instante));
     } else {
       resetModal();
     }
@@ -569,7 +569,7 @@ throw new Error(errorToThrow);
   const formatDate = useCallback((dateStr: string): string => {
     if (!dateStr) return '-';
     try {
-      return new Date(/^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr + 'T00:00:00' : dateStr).toLocaleDateString('es-CO', {
+      return formatFechaColombia(dateStr, {
         day: '2-digit', month: 'short', year: 'numeric'
       });
     } catch {

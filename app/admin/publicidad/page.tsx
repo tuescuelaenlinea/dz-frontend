@@ -1,5 +1,7 @@
 'use client';
 // /var/www/dz_api/frontend/app/admin/publicidad/page.tsx
+import { formatFechaColombia } from "@/lib/dateUtils";
+import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 
 interface Publicidad {
@@ -176,7 +178,7 @@ export default function PublicidadPage() {
       url_destino: '',
       texto_boton: 'Ver más',
       activo: true,
-      fecha_inicio: new Date().toISOString().split('T')[0],
+      fecha_inicio: getFechaColombia(),
       fecha_fin: '',
       audiencia: 'todos',
       empresa_aliada: '',
@@ -225,7 +227,7 @@ export default function PublicidadPage() {
       return;
     }
     
-    if (fechaFin <= fechaInicio) {
+    if (fechaFin < fechaInicio) {
       alert('⚠️ La fecha de fin debe ser posterior a la fecha de inicio');
       return;
     }
@@ -279,8 +281,8 @@ export default function PublicidadPage() {
             url_destino: formData.url_destino,
             texto_boton: formData.texto_boton,
             activo: formData.activo,
-            fecha_inicio: new Date(formData.fecha_inicio).toISOString(),
-            fecha_fin: new Date(formData.fecha_fin).toISOString(),
+            fecha_inicio: (formData.fecha_inicio + "T00:00:00-05:00"),
+            fecha_fin: (formData.fecha_fin + "T23:59:59.999999-05:00"),
             audiencia: formData.audiencia,
             frecuencia: formData.frecuencia,
             empresa_aliada: formData.empresa_aliada || null
@@ -299,8 +301,8 @@ export default function PublicidadPage() {
         formDataObj.append('url_destino', formData.url_destino);
         formDataObj.append('texto_boton', formData.texto_boton);
         formDataObj.append('activo', formData.activo.toString());
-        formDataObj.append('fecha_inicio', new Date(formData.fecha_inicio).toISOString());
-        formDataObj.append('fecha_fin', new Date(formData.fecha_fin).toISOString());
+        formDataObj.append('fecha_inicio', (formData.fecha_inicio + "T00:00:00-05:00"));
+        formDataObj.append('fecha_fin', (formData.fecha_fin + "T23:59:59.999999-05:00"));
         formDataObj.append('audiencia', formData.audiencia);
         formDataObj.append('frecuencia', formData.frecuencia);
         
@@ -465,8 +467,8 @@ export default function PublicidadPage() {
                 )}
 
                 <div className="text-xs text-gray-500 mb-4">
-                  <div>📅 Inicio: {new Date(pub.fecha_inicio).toLocaleDateString('es-CO')}</div>
-                  <div>📅 Fin: {new Date(pub.fecha_fin).toLocaleDateString('es-CO')}</div>
+                  <div>📅 Inicio: {formatFechaColombia(pub.fecha_inicio)}</div>
+                  <div>📅 Fin: {formatFechaColombia(pub.fecha_fin)}</div>
                   <div>🔄 {pub.frecuencia_display}</div>
                 </div>
 

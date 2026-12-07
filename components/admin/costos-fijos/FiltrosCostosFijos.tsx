@@ -1,5 +1,7 @@
 // components/admin/costos-fijos/FiltrosCostosFijos.tsx
 'use client';
+import { getFechaColombia } from "@/lib/dateUtils";
+
 
 export interface Filtros {
   mes: number;
@@ -57,8 +59,8 @@ const ESTADOS = [
 export default function FiltrosCostosFijos({ filtros, setFiltros }: Props) {
   const handleLimpiarFiltros = () => {
     setFiltros({
-      mes: new Date().getMonth() + 1,
-      anio: new Date().getFullYear(),
+      mes: Number(getFechaColombia().slice(5, 7)),
+      anio: Number(getFechaColombia().slice(0, 4)),
       categoria: '',
       estado: '',
       es_recurrente: undefined,
@@ -66,7 +68,7 @@ export default function FiltrosCostosFijos({ filtros, setFiltros }: Props) {
     });
   };
 
-  const hayFiltrosActivos = 
+  const hayFiltrosActivos =
     filtros.categoria !== '' ||
     filtros.estado !== '' ||
     filtros.es_recurrente !== undefined ||
@@ -115,7 +117,7 @@ export default function FiltrosCostosFijos({ filtros, setFiltros }: Props) {
           <input
             type="number"
             value={filtros.anio}
-            onChange={(e) => setFiltros({ ...filtros, anio: parseInt(e.target.value) || new Date().getFullYear() })}
+            onChange={(e) => setFiltros({ ...filtros, anio: parseInt(e.target.value) || Number(getFechaColombia().slice(0, 4)) })}
             className="w-full px-4 py-2.5 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-purple-500 focus:outline-none transition-colors"
           />
         </div>

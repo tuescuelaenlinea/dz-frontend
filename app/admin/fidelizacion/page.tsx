@@ -2,6 +2,7 @@
 // admin/fidelizacion/page.tsx
 'use client';
 
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { MessageCircle, AlertTriangle, History, Plus, Send, X, Calendar } from 'lucide-react';
 import HistorialCitasSection from '@/components/fidelizacion/HistorialCitasSection';
@@ -299,7 +300,7 @@ function TabsContent({ clientes, historial, onOpenModal }: {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4 text-gray-400" />
-                          <span className="font-medium">{new Date(cliente.fecha_sugerida).toLocaleDateString('es-CO')}</span>
+                          <span className="font-medium">{formatFechaColombia(cliente.fecha_sugerida)}</span>
                           <span className={`text-xs px-2 py-0.5 rounded-full ${cliente.dias_para_cita <= 3 ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
                             en {cliente.dias_para_cita} días
                           </span>
@@ -333,7 +334,7 @@ function TabsContent({ clientes, historial, onOpenModal }: {
                   <div className="flex-1">
                     <div className="flex justify-between items-start">
                       <p className="font-medium text-gray-900 text-sm">{reg.cliente_nombre}</p>
-                      <span className="text-xs text-gray-500">{new Date(reg.fecha_envio).toLocaleString('es-CO')}</span>
+                      <span className="text-xs text-gray-500">{formatFechaColombia(reg.fecha_envio, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
                     </div>
                     <p className="text-xs text-gray-600 mt-1 line-clamp-2">{reg.mensaje_enviado}</p>
                     <div className="flex gap-2 mt-2">
@@ -371,7 +372,7 @@ function WhatsAppModal({ isOpen, onClose, cliente, plantillas, onSend }: {
       const preview = rawMsg
         .replace('{nombre}', cliente.cliente_nombre)
         .replace('{servicio}', cliente.servicio_nombre || 'nuestro servicio')
-        .replace('{fecha}', new Date(cliente.fecha_sugerida).toLocaleDateString('es-CO'))
+        .replace('{fecha}', formatFechaColombia(cliente.fecha_sugerida))
         .replace('{estilista}', cliente.profesional_nombre || 'nuestro equipo')
         .replace('{dias}', String(cliente.dias_para_cita));
       
@@ -426,7 +427,7 @@ function WhatsAppModal({ isOpen, onClose, cliente, plantillas, onSend }: {
                     const preview = rawMsg
                       .replace('{nombre}', cliente.cliente_nombre)
                       .replace('{servicio}', cliente.servicio_nombre || 'nuestro servicio')
-                      .replace('{fecha}', new Date(cliente.fecha_sugerida).toLocaleDateString('es-CO'))
+                      .replace('{fecha}', formatFechaColombia(cliente.fecha_sugerida))
                       .replace('{estilista}', cliente.profesional_nombre || 'nuestro equipo')
                       .replace('{dias}', String(cliente.dias_para_cita));
                     setMensaje(preview);

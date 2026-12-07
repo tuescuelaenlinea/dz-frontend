@@ -1,6 +1,7 @@
 'use client';
 
 //app/admin/profesionales-accesos/page.tsx
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import PermisoGuard from '@/components/admin/PermisoGuard';
 
@@ -383,7 +384,7 @@ const handleSubmit = async (e: React.FormEvent) => {
                     </td>
                     <td className="px-4 py-3 text-xs text-gray-400">
                       {acceso.fecha_expiracion
-                        ? new Date(acceso.fecha_expiracion).toLocaleDateString('es-CO')
+                        ? formatFechaColombia(acceso.fecha_expiracion)
                         : '∞ Indefinido'}
                     </td>
                     <td className="px-4 py-3 text-right">

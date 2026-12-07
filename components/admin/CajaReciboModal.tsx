@@ -1,6 +1,7 @@
 // components/admin/CajaReciboModal.tsx
 'use client';
 
+import { getFechaColombia, getHoraColombia, getFechaHoraColombia, formatFechaColombia } from '@/lib/dateUtils';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import ProfessionalModal from '@/components/booking/ProfessionalModal';
 import CitasPendientesModal from '@/components/admin/CitasPendientesModal';
@@ -153,46 +154,13 @@ interface PlanReferidoBadge {
 // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
 
 // Obtener fecha en formato YYYY-MM-DD en timezone Colombia
-const getColombiaDate = (): string => {
-  const now = new Date();
-  const colombiaDate = new Intl.DateTimeFormat('es-CO', {
-    timeZone: 'America/Bogota',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(now);
-  const [day, month, year] = colombiaDate.split('/');
-  return `${year}-${month}-${day}`;
-};
+const getColombiaDate = getFechaColombia;
 
 // Obtener hora en formato HH:MM en timezone Colombia
-const getColombiaTime = (): string => {
-  const now = new Date();
-  return new Intl.DateTimeFormat('es-CO', {
-    timeZone: 'America/Bogota',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false
-  }).format(now);
-};
+const getColombiaTime = getHoraColombia;
 
 /// Obtener datetime completo en formato ISO Colombia CON TIMEZONE
-const getColombiaDateTime = (): string => {
-  const now = new Date();
-  const colombiaStr = new Intl.DateTimeFormat('es-CO', {
-    timeZone: 'America/Bogota',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-    hour12: false
-  }).format(now).replace(',', '');
-  
-  // Convertir "YYYY/MM/DD HH:MM:SS" → "YYYY-MM-DDTHH:MM:SS-05:00"
-  const [datePart, timePart] = colombiaStr.split(' ');
-  const [y, m, d] = datePart.split('/');
-  
-  // ← ← ← CLAVE: Agregar offset de Colombia (-05:00) ← ← ←
-  return `${y}-${m}-${d}T${timePart}-05:00`;
-};
+const getColombiaDateTime = (): string => { const { fecha, hora } = getFechaHoraColombia(); return `${fecha}T${hora}-05:00`; };
 
 
 
@@ -1374,27 +1342,8 @@ const handleRegistrarMovimientoOperativo = async () => {
 // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
 // ← ← ← WORKAROUND: Ajustar fecha para timezone Colombia (UTC-5) ← ← ←
 // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
-const adjustDateForColombia = (date: Date): string => {
-  const utcHours = date.getUTCHours();
-  
-  // Si la hora UTC es < 5, en Colombia es el día anterior
-  if (utcHours < 5) {
-    const adjusted = new Date(date);
-    adjusted.setUTCDate(adjusted.getUTCDate() - 1);
-    return adjusted.toISOString().split('T')[0];
-  }
-  return date.toISOString().split('T')[0];
-};
 
 // ← ← ← Helper para hora en Colombia
-const getTimeForColombia = (date: Date): string => {
-  return date.toLocaleTimeString('es-CO', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'America/Bogota'
-  });
-};
 
 
 // ← ← ← NUEVO useEffect: Verificar aliado cuando cambian datos del cliente ← ← ←
@@ -2147,6 +2096,7 @@ if (recibo.cliente_email && recibo.cliente_email !== 'No@proporcionado.com') {
         setLoading(true);
         
         // 1. Crear cita en backend
+        const momentoCita = getFechaHoraColombia();
         const resCita = await fetch(`${apiUrl}/citas/crear-para-recibo/`, {
           method: 'POST',
           headers: {
@@ -2157,8 +2107,8 @@ if (recibo.cliente_email && recibo.cliente_email !== 'No@proporcionado.com') {
             servicio_id: servicio.id,
             profesional_id: undefined,              
               // ← ← ← CORREGIDO: Usar timezone Colombia para evitar desfase después de las 7 PM ← ← ←
-  fecha_cita: adjustDateForColombia(new Date()),
-  hora_inicio: getTimeForColombia(new Date()),
+  fecha_cita: momentoCita.fecha,
+  hora_inicio: momentoCita.hora.slice(0, 5),
             precio_total: precio,
             cliente_nombre: clienteNombre || 'No proporcionado com',
             cliente_telefono: clienteTelefono || 'No proporcionado com',
@@ -6262,7 +6212,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                         }
                       </p>
                       <p className="text-xs text-gray-500">
-                        {new Date(comision.fecha_creacion).toLocaleDateString('es-CO', {
+                        {formatFechaColombia(comision.fecha_creacion, {
                           day: '2-digit', month: 'short', year: 'numeric'
                         })}
                       </p>

@@ -1,5 +1,6 @@
 // app/admin/clientes/page.tsx
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { api } from '@/lib/api';
 import ClienteHistorialModal from '@/components/admin/ClienteHistorialModal';
@@ -150,7 +151,7 @@ export default function AdminClientesPage() {
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       day: 'numeric', month: 'short', year: 'numeric'
     });
   };

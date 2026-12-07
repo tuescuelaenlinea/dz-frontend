@@ -1,5 +1,6 @@
 // app/admin/caja/reporte-cierre/[sessionId]/page.tsx
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useParams, useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 
@@ -50,8 +51,7 @@ export default function ReporteCierreImpresionPage() {
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       day: '2-digit',
       month: 'short',
       year: 'numeric'
@@ -405,7 +405,7 @@ export default function ReporteCierreImpresionPage() {
 
         {/* Footer */}
         <div className="mt-4 pt-3 border-t border-gray-300 text-center text-[8px] text-gray-500">
-          <p>Reporte generado: {new Date().toLocaleString('es-CO')}</p>
+          <p>Reporte generado: {new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' })}</p>
           <p>DZ Salón - Sistema de Gestión</p>
         </div>
       </div>

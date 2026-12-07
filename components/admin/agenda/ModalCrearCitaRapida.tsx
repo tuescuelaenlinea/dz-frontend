@@ -1,6 +1,7 @@
 // components/admin/agenda/ModalCrearCitaRapida.tsx
 'use client';
 
+import { sumarMinutosHora } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { ModalCrearCitaData, Cita } from './types';
 import { generarCodigoReservaFrontend } from './utils';
@@ -14,18 +15,7 @@ interface ModalCrearCitaRapidaProps {
 }
 
 // Helper para calcular hora_fin basado en hora_inicio + duración
-const calcularHoraFin = (horaInicio: string, duracionMinutos: number = 30): string => {
-  const [hora, minutos] = horaInicio.split(':').map(Number);
-  const fechaInicio = new Date();
-  fechaInicio.setHours(hora, minutos, 0, 0);
-  
-  const fechaFin = new Date(fechaInicio.getTime() + duracionMinutos * 60000);
-  
-  const horaFin = fechaFin.getHours().toString().padStart(2, '0');
-  const minutosFin = fechaFin.getMinutes().toString().padStart(2, '0');
-  
-  return `${horaFin}:${minutosFin}`;
-};
+const calcularHoraFin = (horaInicio: string, duracionMinutos: number = 30): string => sumarMinutosHora(horaInicio, duracionMinutos);
 
 export default function ModalCrearCitaRapida({
   data,

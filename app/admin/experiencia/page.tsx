@@ -1,5 +1,7 @@
 // app/admin/experiencia/page.tsx
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
+import { getFechaColombia } from "@/lib/dateUtils";
 import { useEffect, useState } from 'react';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8080/api';
@@ -49,7 +51,7 @@ function jsonHeaders(): HeadersInit {
   return { ...getAuthHeaders(), 'Content-Type': 'application/json' };
 }
 
-const hoyISO = () => new Date().toISOString().slice(0, 10);
+const hoyISO = () => getFechaColombia();
 const inicioMesISO = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
@@ -416,7 +418,7 @@ function GestionPQR({ registro, onActualizado }: { registro: Registro; onActuali
         {registro.respuesta_cliente && (
           <div className="bg-green-50 border-l-4 border-green-400 p-3">
             <p className="text-gray-500 text-xs mb-1">
-              ✅ Última respuesta enviada {registro.fecha_respuesta ? new Date(registro.fecha_respuesta).toLocaleString('es-CO') : ''}
+              ✅ Última respuesta enviada {registro.fecha_respuesta ? formatFechaColombia(registro.fecha_respuesta, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : ''}
             </p>
             <p className="text-gray-800 whitespace-pre-line">{registro.respuesta_cliente}</p>
           </div>

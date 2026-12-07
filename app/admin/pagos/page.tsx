@@ -1,5 +1,6 @@
 // app\admin\pagos\page.tsx
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -224,7 +225,7 @@ const getCorrectUrl = (url: string | null | undefined): string | null => {
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',

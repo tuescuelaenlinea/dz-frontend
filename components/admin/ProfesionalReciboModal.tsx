@@ -1,6 +1,7 @@
 // components/admin/ProfesionalReciboModal.tsx
 'use client';
 
+import { getFechaHoraColombia } from '@/lib/dateUtils';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import ProfessionalModal from '@/components/booking/ProfessionalModal';
 
@@ -237,6 +238,7 @@ export default function ProfesionalReciboModal({
           setLoading(true);
 
         // 1. Crear cita en backend
+          const momentoCita = getFechaHoraColombia();
           const resCita = await fetch(`${apiUrl}/citas/crear-para-recibo/`, {
             method: 'POST',
             headers: {
@@ -247,8 +249,8 @@ export default function ProfesionalReciboModal({
               servicio_id: servicio.id,
               // ← ← ← CORREGIDO: Enviar el profesional actual en lugar de undefined
               profesional_id: miProfesionalId || undefined, 
-              fecha_cita: new Date().toISOString().split('T')[0],
-              hora_inicio: new Date().toTimeString().substring(0, 5),
+              fecha_cita: momentoCita.fecha,
+              hora_inicio: momentoCita.hora.slice(0, 5),
               precio_total: precio,
               cliente_nombre: clienteNombre,
               cliente_telefono: 'No proporcionado',

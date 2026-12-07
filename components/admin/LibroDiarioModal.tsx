@@ -1,4 +1,5 @@
 'use client';
+import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 
 interface Transaccion {
@@ -56,7 +57,7 @@ export default function LibroDiarioModal({
   useEffect(() => {
     if (isOpen) {
       // Establecer fecha de hoy por defecto
-      const hoy = new Date().toISOString().split('T')[0];
+      const hoy = getFechaColombia();
       setFechaInicial(hoy);
       setFechaFinal(hoy);
     }
@@ -89,14 +90,8 @@ const cargarLibroDiario = async () => {
     // ========================================================================
     // ← ← ← FILTRO FRONTEND: Depuración estricta por rango ← ← ←
     // ========================================================================
-    const fechaIniFiltro = new Date(fechaInicial + 'T00:00:00');
-    const fechaFinFiltro = new Date(fechaFinal + 'T23:59:59.999');
-
     const transaccionesFiltradas = resultado.transacciones.filter((trans: Transaccion) => {
-      const fechaTransStr = `${trans.fecha}T${trans.hora || '00:00:00'}`;
-      const fechaTrans = new Date(fechaTransStr);
-      
-      return fechaTrans >= fechaIniFiltro && fechaTrans <= fechaFinFiltro;
+      return trans.fecha >= fechaInicial && trans.fecha <= fechaFinal;
     });
 
     console.log(`🔍 [Frontend] Filtrado: ${resultado.transacciones.length} → ${transaccionesFiltradas.length} transacciones`);
@@ -159,8 +154,8 @@ const cargarLibroDiario = async () => {
       return;
     }
 
-    const fechaActual = new Date().toLocaleDateString('es-CO');
-    const horaActual = new Date().toLocaleTimeString('es-CO');
+    const fechaActual = new Date().toLocaleDateString('es-CO', { timeZone: 'America/Bogota' });
+    const horaActual = new Date().toLocaleTimeString('es-CO', { timeZone: 'America/Bogota' });
 
     // ← ← ← FUNCIÓN DE FORMATO DENTRO DEL HTML PARA EVITAR TZ SHIFTS ← ← ←
     const formatDatePrint = (dateStr: string) => {

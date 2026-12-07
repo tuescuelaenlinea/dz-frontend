@@ -1,3 +1,4 @@
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState } from 'react';
 import { MessageCircle, Calendar, AlertTriangle, History, Phone } from 'lucide-react';
 import { ClienteFidelizacion, HistorialAutomatizacion } from '@/types/fidelizacion';
@@ -57,7 +58,7 @@ export default function ClientList({ clientes, clientesRiesgo, historial, onOpen
                   <div className="flex items-center gap-2">
                     <Calendar className="w-4 h-4 text-gray-400" />
                     <span className="font-medium text-gray-900 dark:text-gray-200">
-                      {new Date(cliente.fecha_sugerida).toLocaleDateString('es-CO')}
+                      {formatFechaColombia(cliente.fecha_sugerida)}
                     </span>
                     <span className={`text-xs px-2 py-0.5 rounded-full ${
                       cliente.dias_para_cita <= 3 || isRiesgo
@@ -139,7 +140,7 @@ export default function ClientList({ clientes, clientesRiesgo, historial, onOpen
                         {reg.cliente_nombre}
                       </p>
                       <span className="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0 ml-2">
-                        {new Date(reg.fecha_envio).toLocaleString('es-CO')}
+                        {formatFechaColombia(reg.fecha_envio, { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                       </span>
                     </div>
                     <p className="text-xs text-gray-600 dark:text-gray-300 mt-1 line-clamp-2">

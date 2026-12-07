@@ -1,4 +1,5 @@
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 
 interface CitaDetail {
@@ -49,7 +50,7 @@ export default function CitaDetailModal({
 
   const formatPrice = (price: string) => `$${parseInt(price).toLocaleString()}`;
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
     });
   };
@@ -360,7 +361,7 @@ const enviarWhatsAppAlProfesional = async (citaId: number, profesionalId?: numbe
                         <div>
                           <span className="font-medium">{pago.metodo_pago_display}</span>
                           <span className="text-gray-400 text-xs ml-2">
-                            {new Date(pago.fecha_pago).toLocaleDateString('es-CO')}
+                            {formatFechaColombia(pago.fecha_pago)}
                           </span>
                         </div>
                         <div className="text-right">

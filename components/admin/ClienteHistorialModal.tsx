@@ -1,5 +1,6 @@
 // components/admin/ClienteHistorialModal.tsx
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState } from 'react';
 
 // ← REEMPLAZA la interfaz CitaData existente con esta:
@@ -56,7 +57,7 @@ export default function ClienteHistorialModal({
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
     });
   };

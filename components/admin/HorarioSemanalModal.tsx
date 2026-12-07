@@ -1,4 +1,5 @@
 'use client';
+import { getCalendarioHoyColombia, formatFechaCalendario } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 
 interface Profesional {
@@ -62,7 +63,7 @@ const extraerHora = (horaInicio: string): number => {
 };
 
 export default function HorarioSemanalModal({ isOpen, onClose, profesional }: HorarioSemanalModalProps) {
-  const [semanaActual, setSemanaActual] = useState<Date>(new Date());
+  const [semanaActual, setSemanaActual] = useState<Date>(getCalendarioHoyColombia());
   const [diasSemana, setDiasSemana] = useState<DiaSemana[]>([]);
   const [cargandoSemana, setCargandoSemana] = useState(false);
   const [errorSemana, setErrorSemana] = useState<string | null>(null);
@@ -71,8 +72,8 @@ export default function HorarioSemanalModal({ isOpen, onClose, profesional }: Ho
 
   useEffect(() => {
     if (profesional && isOpen) {
-      setSemanaActual(new Date());
-      cargarCitasSemana(profesional, new Date());
+      setSemanaActual(getCalendarioHoyColombia());
+      cargarCitasSemana(profesional, getCalendarioHoyColombia());
     }
   }, [profesional, isOpen]);
 
@@ -110,7 +111,7 @@ export default function HorarioSemanalModal({ isOpen, onClose, profesional }: Ho
 
   const getDiasDeSemana = (fechaBase: Date): DiaSemana[] => {
     const inicio = getInicioSemana(fechaBase);
-    const hoy = new Date();
+    const hoy = getCalendarioHoyColombia();
     hoy.setHours(0, 0, 0, 0);
     
     const dias: DiaSemana[] = [];
@@ -147,9 +148,9 @@ export default function HorarioSemanalModal({ isOpen, onClose, profesional }: Ho
   };
 
   const irAHoy = () => {
-    setSemanaActual(new Date());
+    setSemanaActual(getCalendarioHoyColombia());
     if (profesional) {
-      cargarCitasSemana(profesional, new Date());
+      cargarCitasSemana(profesional, getCalendarioHoyColombia());
     }
   };
 

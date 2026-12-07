@@ -1,5 +1,6 @@
 'use client';
 // app/perfil/page.tsx
+import { formatFechaColombia, getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -153,13 +154,13 @@ export default function PerfilPage() {
     // Validar fecha de nacimiento (opcional pero si se ingresa, debe ser válida)
     if (formData.fecha_nacimiento) {
       const fechaNac = new Date(formData.fecha_nacimiento);
-      const hoy = new Date();
+      const hoy = new Date(getFechaColombia() + "T00:00:00Z");
       if (fechaNac > hoy) {
         newErrors.fecha_nacimiento = 'La fecha no puede ser futura';
       }
       // Validar que no sea mayor de 120 años
-      const maxAge = new Date();
-      maxAge.setFullYear(hoy.getFullYear() - 120);
+      const maxAge = new Date(hoy);
+      maxAge.setUTCFullYear(hoy.getUTCFullYear() - 120);
       if (fechaNac < maxAge) {
         newErrors.fecha_nacimiento = 'Fecha de nacimiento inválida';
       }
@@ -201,7 +202,7 @@ export default function PerfilPage() {
       case 'fecha_nacimiento':
         if (value) {
           const fechaNac = new Date(value);
-          const hoy = new Date();
+          const hoy = new Date(getFechaColombia() + "T00:00:00Z");
           if (fechaNac > hoy) return 'La fecha no puede ser futura';
         }
         return undefined;
@@ -386,7 +387,7 @@ export default function PerfilPage() {
                 </h2>
                 <p className="text-blue-100">@{perfil.username}</p>
                 <p className="text-blue-200 text-sm mt-1">
-                  Miembro desde {new Date(perfil.date_joined).toLocaleDateString('es-CO')}
+                  Miembro desde {formatFechaColombia(perfil.date_joined)}
                 </p>
               </div>
               {!editMode && (
@@ -485,7 +486,7 @@ export default function PerfilPage() {
                       <p className="text-gray-400 text-sm">Fecha de nacimiento</p>
                       <p className="text-white">
                         {perfil.perfil?.fecha_nacimiento 
-                          ? new Date(perfil.perfil.fecha_nacimiento).toLocaleDateString('es-CO')
+                          ? formatFechaColombia(perfil.perfil.fecha_nacimiento)
                           : 'No especificada'}
                       </p>
                     </div>

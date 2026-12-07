@@ -1,5 +1,6 @@
 'use client';
 
+import { parseFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Tarea, EstadoTarea, TareasModuleProps, Usuario } from './types';
 import { formatDateColombia, getEstadoBadgeClass, getEstadoLabel } from './utils';
@@ -151,8 +152,8 @@ useEffect(() => {
           
           const tareasParseadas = tareasRaw.map((t: any) => ({
             ...t,
-            fecha_creacion: t.fecha_creacion ? new Date(t.fecha_creacion) : new Date(),
-            fecha_actualizacion: t.fecha_actualizacion ? new Date(t.fecha_actualizacion) : undefined
+            fecha_creacion: t.fecha_creacion ? parseFechaColombia(t.fecha_creacion) : new Date(),
+            fecha_actualizacion: t.fecha_actualizacion ? parseFechaColombia(t.fecha_actualizacion) : undefined
           }));
           setTareas(tareasParseadas);
           return;
@@ -168,8 +169,8 @@ useEffect(() => {
       try {
         const parseadas = JSON.parse(guardadas).map((t: any) => ({
           ...t,
-          fecha_creacion: new Date(t.fecha_creacion),
-          fecha_actualizacion: t.fecha_actualizacion ? new Date(t.fecha_actualizacion) : undefined
+          fecha_creacion: parseFechaColombia(t.fecha_creacion),
+          fecha_actualizacion: t.fecha_actualizacion ? parseFechaColombia(t.fecha_actualizacion) : undefined
         }));
         setTareas(parseadas);
       } catch (e) {

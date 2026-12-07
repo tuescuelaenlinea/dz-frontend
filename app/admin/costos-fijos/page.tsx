@@ -1,6 +1,7 @@
 // app/admin/costos-fijos/page.tsx
 'use client';
 
+import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import DashboardCostosFijos from '@/components/admin/costos-fijos/DashboardCostosFijos';
@@ -37,8 +38,8 @@ export default function CostosFijosPage() {
 
   // Filtros (DECLARACIÓN ÚNICA)
   const [filtros, setFiltros] = useState<Filtros>({
-    mes: new Date().getMonth() + 1,
-    anio: new Date().getFullYear(),
+    mes: Number(getFechaColombia().slice(5, 7)),
+    anio: Number(getFechaColombia().slice(0, 4)),
     categoria: '',
     estado: '',
     es_recurrente: undefined,
@@ -153,8 +154,8 @@ export default function CostosFijosPage() {
   const handleReplicar = async () => {
     if (!confirm('¿Replicar todos los costos recurrentes del mes anterior al mes actual?')) return;
     
-    const mesActual = new Date().getMonth() + 1;
-    const anioActual = new Date().getFullYear();
+    const mesActual = Number(getFechaColombia().slice(5, 7));
+    const anioActual = Number(getFechaColombia().slice(0, 4));
 
     try {
       const result = await replicarCostosRecurrentes(mesActual, anioActual);
@@ -348,7 +349,7 @@ function ModalMarcarPagado({
   formatMoney: (value: string | number) => string;
   loading: boolean;
 }) {
-  const [fechaPago, setFechaPago] = useState(new Date().toISOString().split('T')[0]);
+  const [fechaPago, setFechaPago] = useState(getFechaColombia());
   const [referencia, setReferencia] = useState('');
   const [notas, setNotas] = useState('');
 
@@ -505,7 +506,7 @@ function ModalProyectar({
               <input
                 type="number"
                 value={anioProyectado}
-                onChange={(e) => setAnioProyectado(parseInt(e.target.value) || new Date().getFullYear())}
+                onChange={(e) => setAnioProyectado(parseInt(e.target.value) || Number(getFechaColombia().slice(0, 4)))}
                 className="w-full px-4 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-blue-500 focus:outline-none"
               />
             </div>

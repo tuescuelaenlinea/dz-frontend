@@ -1,5 +1,6 @@
 // app/mis-citas/page.tsx
 'use client';
+import { formatFechaColombia } from "@/lib/dateUtils";
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -184,7 +185,7 @@ export default function MisCitasPage() {
   const formatPrice = (price: string) => `$${parseInt(price).toLocaleString()}`;
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('es-CO', {
+    return formatFechaColombia(dateStr, {
       weekday: 'short', day: 'numeric', month: 'short',
     });
   };

@@ -1,6 +1,7 @@
 // app\admin\horarios\page.tsx
 // app\admin\horarios\page.tsx
 'use client';
+import { getCalendarioHoyColombia, formatFechaCalendario } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -79,7 +80,7 @@ export default function AdminHorariosPage() {
   // Modal detalle semanal
   const [modalSemanaAbierto, setModalSemanaAbierto] = useState(false);
   const [profesionalSemana, setProfesionalSemana] = useState<Profesional | null>(null);
-  const [semanaActual, setSemanaActual] = useState<Date>(new Date());
+  const [semanaActual, setSemanaActual] = useState<Date>(getCalendarioHoyColombia());
   const [diasSemana, setDiasSemana] = useState<DiaSemana[]>([]);
   const [cargandoSemana, setCargandoSemana] = useState(false);
   const [errorSemana, setErrorSemana] = useState<string | null>(null);
@@ -214,7 +215,7 @@ export default function AdminHorariosPage() {
   };
 
   const formatDateForAPI = (fecha: Date): string => {
-    return fecha.toISOString().split('T')[0];
+    return formatFechaCalendario(fecha);
   };
 
   const formatDateForDisplay = (fecha: Date): { diaNombre: string; diaNumero: string } => {
@@ -227,7 +228,7 @@ export default function AdminHorariosPage() {
 
   const getDiasDeSemana = (fechaBase: Date): DiaSemana[] => {
     const inicio = getInicioSemana(fechaBase);
-    const hoy = new Date();
+    const hoy = getCalendarioHoyColombia();
     hoy.setHours(0, 0, 0, 0);
     
     const dias: DiaSemana[] = [];
@@ -264,9 +265,9 @@ export default function AdminHorariosPage() {
   };
 
   const irAHoy = () => {
-    setSemanaActual(new Date());
+    setSemanaActual(getCalendarioHoyColombia());
     if (profesionalSemana) {
-      cargarCitasSemana(profesionalSemana, new Date());
+      cargarCitasSemana(profesionalSemana, getCalendarioHoyColombia());
     }
   };
 
@@ -317,9 +318,9 @@ export default function AdminHorariosPage() {
 
   const abrirDetalleSemana = async (profesional: Profesional) => {
     setProfesionalSemana(profesional);
-    setSemanaActual(new Date());
+    setSemanaActual(getCalendarioHoyColombia());
     setModalSemanaAbierto(true);
-    await cargarCitasSemana(profesional, new Date());
+    await cargarCitasSemana(profesional, getCalendarioHoyColombia());
   };
 
   // ← MODIFICADO: Abrir modal para editar un día específico (24 horas)

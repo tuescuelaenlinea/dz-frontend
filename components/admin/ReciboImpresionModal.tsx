@@ -1,6 +1,7 @@
 // components/admin/ReciboImpresionModal.tsx
 'use client';
 
+import { parseFechaColombia, formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import { useDeviceDetection } from '@/hooks/useDeviceDetection'; 
 import EliminarReciboModal from '@/components/admin/EliminarReciboModal';
@@ -146,7 +147,7 @@ export default function ReciboImpresionModal({
         
         // Ordenar por fecha descendente
         const todos = [...abonosMapeados].sort(
-          (a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime()
+          (a, b) => parseFechaColombia(b.fecha).getTime() - parseFechaColombia(a.fecha).getTime()
         );
         
         setPagosRelacionados(todos);
@@ -217,7 +218,7 @@ export default function ReciboImpresionModal({
   const formatTime = (dateStr: string): string => {
     if (!dateStr) return '';
     try {
-      return new Date(dateStr).toLocaleTimeString('es-CO', {
+      return parseFechaColombia(dateStr).toLocaleTimeString('es-CO', { timeZone: 'America/Bogota',
         hour: '2-digit', minute: '2-digit', hour12: false
       });
     } catch { return ''; }
@@ -313,7 +314,7 @@ export default function ReciboImpresionModal({
     }
 
     texto += "¡Gracias por su visita!\n";
-    texto += new Date().toLocaleString('es-CO') + "\n";
+    texto += new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' }) + "\n";
     texto += "\n\n\n"; // Espacio en blanco antes del corte
     
     // ← ← ← COMANDO ESC/POS PARA CORTE DE PAPEL (Hex: 1D 56 00) ← ← ←
@@ -455,7 +456,7 @@ export default function ReciboImpresionModal({
             ${recibo.notas ? `<div style="margin-top:8px; padding:6px; background:#f8f9fa; border:1px solid #e9ecef; font-size:10px;"><strong>Notas:</strong> ${recibo.notas}</div>` : ''}
             <div class="footer">
               <p style="font-weight:bold;">¡Gracias por su visita!</p>
-              <p style="font-size:9px; color:#666; margin-top:4px;">Impreso: ${new Date().toLocaleString('es-CO')}</p>
+              <p style="font-size:9px; color:#666; margin-top:4px;">Impreso: ${new Date().toLocaleString('es-CO', { timeZone: 'America/Bogota' })}</p>
             </div>
           </body>
           </html>
@@ -632,7 +633,7 @@ export default function ReciboImpresionModal({
                           </span>
                         )}
                         <span className="text-gray-500 text-[10px] whitespace-nowrap">
-                          {new Date(registro.fecha).toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit' })} {formatTime(registro.fecha)}
+                          {formatFechaColombia(registro.fecha, { day: '2-digit', month: '2-digit' })} {formatTime(registro.fecha)}
                         </span>
                       </div>
                       <span className="font-bold text-green-400 whitespace-nowrap ml-2">

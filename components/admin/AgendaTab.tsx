@@ -1,6 +1,7 @@
 // components/admin/AgendaTab.tsx
 'use client';
 
+import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
 import AgendaDayView from './agenda/AgendaDayView';
 import CitaDetailPanel from './agenda/CitaDetailPanel';
@@ -14,13 +15,7 @@ interface AgendaTabProps {
 }
 
 // ← ← ← FIX TIMEZONE: Helper para obtener la fecha local (YYYY-MM-DD) sin conversión a UTC
-const getFechaLocal = (): string => {
-  const hoy = new Date();
-  const year = hoy.getFullYear();
-  const month = String(hoy.getMonth() + 1).padStart(2, '0');
-  const day = String(hoy.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
+const getFechaLocal = (): string => getFechaColombia();
 
 export default function AgendaTab({ apiUrl, token }: AgendaTabProps) {
   const [vistaActual, setVistaActual] = useState<VistaAgenda>('dia');

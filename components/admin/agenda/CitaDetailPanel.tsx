@@ -1,6 +1,7 @@
 // components/admin/agenda/CitaDetailPanel.tsx
 'use client';
 
+import { sumarMinutosHora, formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect, useMemo } from 'react';
 import { Cita } from './types';
 import ProfessionalModal from '@/components/booking/ProfessionalModal';
@@ -53,23 +54,10 @@ const formatearPrecio = (precio: string | number) => {
   }).format(num);
 };
 
-const formatearFecha = (fechaStr: string) => {
-  const fecha = new Date(fechaStr + 'T12:00:00');
-  return fecha.toLocaleDateString('es-CO', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long'
-  });
-};
+const formatearFecha = (fechaStr: string) => formatFechaColombia(fechaStr, { weekday: "long", day: "numeric", month: "long" });
 
 // ← ← ← Helper para calcular hora fin ← ← ←
-const calcularHoraFin = (horaInicio: string, duracionMinutos: number): string => {
-  const [h, m] = horaInicio.split(':').map(Number);
-  const fechaInicio = new Date();
-  fechaInicio.setHours(h, m, 0, 0);
-  const fechaFin = new Date(fechaInicio.getTime() + duracionMinutos * 60000);
-  return `${String(fechaFin.getHours()).padStart(2, '0')}:${String(fechaFin.getMinutes()).padStart(2, '0')}`;
-};
+const calcularHoraFin = (horaInicio: string, duracionMinutos: number): string => sumarMinutosHora(horaInicio, duracionMinutos);
 
 // ← ← ← Helper para parsear duración a minutos ← ← ←
 const parsearDuracionAMinutos = (duracion: string): number => {
