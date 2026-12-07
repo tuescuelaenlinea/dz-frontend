@@ -2897,7 +2897,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
       
       {/* ← ← ← INICIO: SELECTOR DE SESIÓN PARA SUPERADMIN ← ← ← */}
       {esSuperadmin && (
-      <div className="bg-gradient-to-r from-purple-900/40 to-indigo-900/40 rounded-xl p-4 border border-purple-500/50">
+      <details className="group bg-gradient-to-r from-purple-900/40 to-indigo-900/40 rounded-lg px-3 py-2 border border-purple-500/50"><summary className="text-xs font-semibold text-purple-300 cursor-pointer select-none">Sesiones activas ({sesionesActivasTodas.length}){sesionSuperadminSeleccionada != null ? ` · #${sesionSuperadminSeleccionada}` : ""}</summary><div className="mt-3">
       <div className="flex items-center justify-between mb-3">
       <h3 className="text-sm font-bold text-purple-300 flex items-center gap-2">
       👑 Modo Superadmin — Selector de Sesión Activa
@@ -2951,12 +2951,12 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
       ))}
       </div>
       )}
-      </div>
+      </div></details>
       )}
       {/* ← ← ← FIN: SELECTOR DE SESIÓN PARA SUPERADMIN ← ← ← */}
 
       {/* ← Cards de Resumen UNIFICADAS CON EL RESUMEN DETALLADO ← ← ← */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <details className="bg-gray-800 rounded-lg px-3 py-2 border border-gray-700"><summary className="text-sm font-semibold text-white cursor-pointer select-none">Resumen de caja</summary><div className="mt-3"><div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Estado de Caja */}
         <div className={`rounded-xl p-4 border ${
           sesionActual
@@ -3030,11 +3030,10 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
             {new Set([...valesSesion, ...valesPendientes].filter(v => v.estado === 'registrado' && !v.fecha_pago).map(v => v.id)).size}
           </p>
         </div>
-      </div>
+      </div></div></details>
 
       {/* ← Acciones Rápidas */}
-      <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
-        <h3 className="text-lg font-semibold text-white mb-4">⚡ Acciones Rápidas</h3>
+      <details className="bg-gray-800 rounded-lg px-3 py-2 border border-gray-700"><summary className="text-sm font-semibold text-white cursor-pointer select-none">Acciones r&aacute;pidas {citasHuerfanasCount.total > 0 && <span className="ml-3 text-xs text-yellow-400">Citas sin recibo ({citasHuerfanasCount.total})</span>}{alertasCostosFijos.length > 0 && <span className="ml-3 text-xs text-red-400">Alertas de costos ({alertasCostosFijos.length})</span>}</summary><div className="mt-3">
         <div className="grid grid-cols-2 lg:grid-cols-7 gap-3">
           
           <button
@@ -3199,7 +3198,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
         </div>
 
 
-      </div>
+      </div></details>
 
      {/* ← ← ← GRID PRINCIPAL ACTUALIZADO: DOS COLUMNAS PARA RECIBOS ← ← ← */}
       <div className="grid grid-cols-1 lg:grid-cols-10 gap-6">
