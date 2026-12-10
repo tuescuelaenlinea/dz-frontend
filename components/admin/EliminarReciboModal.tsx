@@ -25,7 +25,7 @@ interface PreviewData {
     pagos: { count: number };
     abonos: { count: number };
     comisiones: { count: number; accion: string };
-    propinas: { count: number };
+    propinas: { count: number; accion?: string };
     vales: { eliminados: any[]; revertidos_nomina: number };
     costos_fijos: { revertidos: any[] };
     referidos: { generados_cancelados: number; aplicados_liberados: number };
@@ -190,7 +190,7 @@ export default function EliminarReciboModal({
               </div>
               <div className="bg-orange-50 p-2 rounded border border-orange-100">
                 <p className="text-xs text-orange-600 font-semibold">💼 Comisiones</p>
-                <p className="text-lg font-bold text-orange-800">{reporte.comisiones_eliminadas || 0}</p>
+                <p className="text-lg font-bold text-orange-800">{(reporte.comisiones_eliminadas || 0) + (reporte.comisiones_revertidas || 0)}</p>
               </div>
               <div className="bg-green-50 p-2 rounded border border-green-100">
                 <p className="text-xs text-green-600 font-semibold">🔄 Costos Fijos Revertidos</p>
@@ -203,7 +203,7 @@ export default function EliminarReciboModal({
               </div>
 
               {/* ← ← ← NUEVO: Tarjeta de vales revertidos */}
-              {valesRevertidosNomina > 0 && (
+              {(reporte?.propinas_revertidas ?? 0) > 0 && (<div className="bg-blue-50 p-2 rounded border border-blue-100"><p className="text-xs text-blue-600 font-semibold">Propinas Revertidas</p><p className="text-lg font-bold text-blue-800">{reporte.propinas_revertidas}</p></div>)} {valesRevertidosNomina > 0 && (
                 <div className="bg-blue-50 p-2 rounded border border-blue-100">
                   <p className="text-xs text-blue-600 font-semibold">🔄 Vales Revertidos</p>
                   <p className="text-lg font-bold text-blue-800">{valesRevertidosNomina}</p>
@@ -241,7 +241,7 @@ export default function EliminarReciboModal({
   // ==========================================
   
   // ← ← ← EXTRAER VALORES CON FALLBACK PARA EVITAR ERRORES DE TYPESCRIPT ← ← ←
-  const citasCount = previewData?.afectaciones?.citas?.count ?? 0;
+  const propinasCount = previewData?.afectaciones?.propinas?.count ?? 0; const esLiquidacion = previewData?.recibo?.subtipo === "salida_liquidacion"; const citasCount = previewData?.afectaciones?.citas?.count ?? 0;
   const pagosCount = previewData?.afectaciones?.pagos?.count ?? 0;
   const abonosCount = previewData?.afectaciones?.abonos?.count ?? 0;
   const comisionesCount = previewData?.afectaciones?.comisiones?.count ?? 0;
@@ -323,7 +323,7 @@ export default function EliminarReciboModal({
                 </span>
               </div>
             )}
-            {valesEliminadosLength > 0 && (
+            {esLiquidacion && propinasCount > 0 && (<div className="flex justify-between"><span className="text-gray-600">Propinas:</span><span className="font-semibold text-gray-900">{propinasCount} volverán a pendiente</span></div>)} {esLiquidacion && (<div className="col-span-2 flex justify-between border-t pt-2"><span className="text-gray-600">Egreso a revertir:</span><span className="font-semibold text-red-700">{Number(previewData?.recibo?.total ?? 0).toLocaleString("es-CO", {style:"currency",currency:"COP"})}</span></div>)} {valesEliminadosLength > 0 && (
               <div className="flex justify-between">
                 <span className="text-gray-600">🎫 Vales eliminados:</span>
                 <span className="font-semibold text-gray-900">{valesEliminadosLength} eliminados</span>
