@@ -19,11 +19,24 @@ interface ComisionCalculada {
   monto_comision: number;
 }
 
+interface PropinaPendiente {
+  id: number;
+  recibo_id: number;
+  recibo_codigo: string;
+  fecha: string;
+  cliente: string;
+  monto_propina: number;
+  tipo_distribucion: string;
+  estado: string;
+}
+
 interface ComisionesResponse {
   profesional: string;
   rango: { inicio: string; fin: string };
   comisiones: ComisionCalculada[];
   total_comisiones: number;
+  propinas: PropinaPendiente[];
+  total_propinas: number;
 }
 
 interface Profesional {
@@ -110,23 +123,23 @@ async function safeApiResponse<T = unknown>(
   response: Response,
   expectedFields?: string[]
 ): Promise<{ ok: boolean; data?: T; error?: string; status?: number }> {
-  
+
   const { status, headers } = response;
   const contentType = headers.get('content-type');
   const isJson = contentType?.includes('application/json');
-  
+
   // ← ← ← CASO: Respuesta no exitosa
   if (!response.ok) {
     let errorMessage = `Error ${status}`;
-    
+
     if (isJson) {
       try {
         const errorData = await response.json();
         // Extraer mensaje de error de múltiples posibles ubicaciones
-        errorMessage = 
-          errorData?.error || 
-          errorData?.detail || 
-          errorData?.message || 
+        errorMessage =
+          errorData?.error ||
+          errorData?.detail ||
+          errorData?.message ||
           errorData?.non_field_errors?.[0] ||
           JSON.stringify(errorData).slice(0, 200);
       } catch (parseError) {
@@ -138,7 +151,7 @@ async function safeApiResponse<T = unknown>(
       try {
         const text = await response.text();
         console.error(`❌ Respuesta no JSON [${status}]:`, text.substring(0, 300));
-        
+
         // Mensajes específicos por status code
         const statusMessages: Record<number, string> = {
           400: 'Solicitud inválida. Verifica los datos enviados.',
@@ -154,15 +167,15 @@ async function safeApiResponse<T = unknown>(
         errorMessage = `Error ${status}: Respuesta no legible`;
       }
     }
-    
+
     return { ok: false, error: errorMessage, status };
   }
-  
+
   // ← ← ← CASO: Respuesta exitosa - validar JSON
   if (isJson) {
     try {
       const data = await response.json();
-      
+
       // ← ← ← Validación de estructura básica (si se especifican campos esperados)
       if (expectedFields?.length && typeof data === 'object' && data !== null) {
         const missingFields = expectedFields.filter(field => !(field in data));
@@ -171,19 +184,19 @@ async function safeApiResponse<T = unknown>(
           // No fallamos, solo advertimos (tolerante)
         }
       }
-      
+
       return { ok: true, data: data as T, status };
     } catch (parseError) {
       console.error('❌ Error parseando JSON exitoso:', parseError);
       return { ok: false, error: 'Respuesta del servidor con formato inválido', status };
     }
   }
-  
+
   // ← ← ← CASO: Respuesta vacía o formato no soportado
   if (status === 204) {
     return { ok: true, data: {} as T, status };
   }
-  
+
   return { ok: false, error: 'Formato de respuesta no soportado', status };
 }
 
@@ -210,23 +223,24 @@ export default function CalcularComisionesModal({
   apiUrl,
   token
 }: CalcularComisionesModalProps) {
-  
+
   // ← ← ← ESTADOS CON VALORES INICIALES SEGUROS
   const [profesionalId, setProfesionalId] = useState<string>('');
   const [fechaInicio, setFechaInicio] = useState<string>('');
   const [fechaFin, setFechaFin] = useState<string>('');
   const [notasPago, setNotasPago] = useState<string>('');
   const [metodoPago, setMetodoPago] = useState<MetodoPagoValue>('efectivo');
-  
+
   const [profesionales, setProfesionales] = useState<Profesional[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [comisionesData, setComisionesData] = useState<ComisionesResponse | null>(null);
   const [valesPendientes, setValesPendientes] = useState<ValePendiente[]>([]);
-  
+
   // ← ← ← IDs seleccionados: siempre arrays de números válidos
   const [selectedComisiones, setSelectedComisiones] = useState<number[]>([]);
+  const [selectedPropinas, setSelectedPropinas] = useState<number[]>([]);
   const [selectedVales, setSelectedVales] = useState<number[]>([]);
-  
+
   // ← ← ← Estado para errores específicos de UI
   const [uiError, setUiError] = useState<string | null>(null);
 
@@ -235,6 +249,7 @@ export default function CalcularComisionesModal({
     setComisionesData(null);
     setValesPendientes([]);
     setSelectedComisiones([]);
+    setSelectedPropinas([]);
     setSelectedVales([]);
     setNotasPago('');
     setUiError(null);
@@ -262,19 +277,19 @@ export default function CalcularComisionesModal({
         headers: token ? { 'Authorization': `Bearer ${token}` } : {},
         signal: AbortSignal.timeout(10000)  // ← ← ← Timeout de 10s
       });
-      
+
       const result = await safeApiResponse<Profesional[]>(res);
-      
+
       if (result.ok && result.data) {
         // ← ← ← Filtrar y validar profesionales
-        const profesionalesValidos = Array.isArray(result.data) 
+        const profesionalesValidos = Array.isArray(result.data)
           ? result.data.filter(p => isValidId(p.id) && typeof p.nombre === 'string')
-          : (result.data as any)?.results 
+          : (result.data as any)?.results
             ? Array.isArray((result.data as any).results)
               ? (result.data as any).results.filter((p: unknown) => isValidId((p as Profesional)?.id))
               : []
             : [];
-        
+
         setProfesionales(profesionalesValidos);
       } else {
         console.warn('⚠️ No se pudieron cargar profesionales:', result.error);
@@ -290,29 +305,34 @@ export default function CalcularComisionesModal({
   // ← ← ← CALCULAR COMISIONES CON VALIDACIÓN EXTENSIVA ← ← ←
   // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
   const handleCalcular = async () => {
+    setComisionesData(null);
+    setValesPendientes([]);
+    setSelectedComisiones([]);
+    setSelectedPropinas([]);
+    setSelectedVales([]);
     setUiError(null);
-    
+
     // ← ← ← VALIDACIONES DE ENTRADA
     if (!profesionalId || !isValidId(parseInt(profesionalId))) {
       setUiError('Selecciona un profesional válido');
       return;
     }
-    
+
     if (!fechaInicio || !fechaFin) {
       setUiError('Selecciona el rango de fechas completo');
       return;
     }
-    
+
     if (new Date(fechaInicio) > new Date(fechaFin)) {
       setUiError('La fecha inicial no puede ser posterior a la final');
       return;
     }
 
     setLoading(true);
-    
+
     try {
       const profesionalIdNum = parseInt(profesionalId);
-      
+
       // ← ← ← 1. Calcular Comisiones
       const resComisiones = await fetch(`${apiUrl}/caja/comisiones/calcular/`, {
         method: 'POST',
@@ -329,65 +349,69 @@ export default function CalcularComisionesModal({
       });
 
       const resultComisiones = await safeApiResponse<ComisionesResponse>(
-        resComisiones, 
-        ['comisiones', 'total_comisiones']
+        resComisiones,
+        ['comisiones', 'total_comisiones', 'propinas', 'total_propinas']
       );
-      
+
       if (!resultComisiones.ok || !resultComisiones.data) {
         throw new Error(resultComisiones.error || 'Error calculando comisiones');
       }
-      
+
       // ← ← ← VALIDAR ESTRUCTURA DE COMISIONES
       const comisionesValidas = (resultComisiones.data.comisiones || [])
         .filter(isValidComision);
-      
+
       if (comisionesValidas.length === 0 && resultComisiones.data.comisiones?.length) {
         console.warn('⚠️ Todas las comisiones fueron filtradas por validación');
       }
-      
+
       const dataValidada: ComisionesResponse = {
         ...resultComisiones.data,
         comisiones: comisionesValidas,
         total_comisiones: comisionesValidas.reduce((sum, c) => sum + c.monto_comision, 0)
       };
-      
-      setComisionesData(dataValidada);
+
+      const propinasValidas = dataValidada.propinas;
+      if (!Array.isArray(propinasValidas) || propinasValidas.some(p => !isValidId(p.id) || !Number.isFinite(p.monto_propina) || p.monto_propina <= 0)) throw new Error('Respuesta de propinas invalida');
+      setSelectedPropinas(propinasValidas.map(p => p.id));
       setSelectedComisiones(comisionesValidas.map(c => c.cita_id));
-      
+
       // ← ← ← 2. Cargar Vales Pendientes (no bloqueante si falla)
       try {
         const resVales = await fetch(
-          `${apiUrl}/caja/vales/?profesional=${profesionalIdNum}&estado=registrado`, 
-          { 
+          `${apiUrl}/caja/vales/?profesional=${profesionalIdNum}&estado=registrado`,
+          {
             headers: token ? { 'Authorization': `Bearer ${token}` } : {},
             signal: AbortSignal.timeout(10000)
           }
         );
-        
+
         const resultVales = await safeApiResponse<ValePendiente[]>(resVales);
-        
+
+        if (!resultVales.ok || !resultVales.data) throw new Error("No se pudieron consultar los vales");
         if (resultVales.ok && resultVales.data) {
           const valesValidos = Array.isArray(resultVales.data)
-            ? resultVales.data.filter(v => 
-                isValidId(v.id) && 
-                typeof v.monto !== 'undefined' && 
+            ? resultVales.data.filter(v =>
+                isValidId(v.id) &&
+                typeof v.monto !== 'undefined' &&
                 parseMoney(v.monto) >= 0
               )
-            : (resultVales.data as any)?.results 
+            : (resultVales.data as any)?.results
               ? Array.isArray((resultVales.data as any).results)
                 ? (resultVales.data as any).results.filter((v: unknown) => isValidId((v as ValePendiente)?.id))
                 : []
               : [];
-          
+
           setValesPendientes(valesValidos);
           // Opción más concisa:
             setSelectedVales(valesValidos.map((v: ValePendiente) => v.id));
+            setComisionesData(dataValidada);
         }
       } catch (valesError) {
         console.warn('⚠️ No se pudieron cargar vales (no crítico):', valesError);
-        // Continuar sin vales
+        setComisionesData(null); setUiError("No se pudieron consultar los vales. Calcula nuevamente antes de liquidar.");
       }
-      
+
     } catch (err: unknown) {
       console.error('❌ Error en handleCalcular:', err);
       const message = err instanceof Error ? err.message : 'Error inesperado';
@@ -403,38 +427,41 @@ export default function CalcularComisionesModal({
   // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
   const handlePagar = async () => {
     setUiError(null);
-    
+
     // ← ← ← VALIDAR SELECCIÓN
     const comisionesValidas = filterValidIds(selectedComisiones);
     const valesValidos = filterValidIds(selectedVales);
-    
-    if (comisionesValidas.length === 0) {
-      setUiError('Selecciona al menos una comisión para procesar');
+
+    const propinasValidas = filterValidIds(selectedPropinas);
+    if (comisionesValidas.length === 0 && propinasValidas.length === 0) {
+      setUiError('Selecciona al menos una comision o propina');
       return;
     }
-    
+
     // ← ← ← VALIDAR MONTO NETO
     const totalComisiones = comisionesData?.comisiones
       ?.filter(c => comisionesValidas.includes(c.cita_id))
       .reduce((sum, c) => sum + c.monto_comision, 0) || 0;
-      
+
     const totalVales = valesPendientes
       .filter(v => valesValidos.includes(v.id))
       .reduce((sum, v) => sum + parseMoney(v.monto), 0);
-      
-    const montoNeto = totalComisiones - totalVales;
-    
+
+    const totalPropinas = (comisionesData?.propinas || []).filter(p => propinasValidas.includes(p.id)).reduce((sum, p) => sum + Math.round(p.monto_propina * 100), 0) / 100;
+    const montoNeto = (Math.round(totalComisiones * 100) + Math.round(totalPropinas * 100) - Math.round(totalVales * 100)) / 100;
+
     if (montoNeto < 0) {
       setUiError('El monto neto no puede ser negativo. Revisa los vales seleccionados.');
       return;
     }
-    
+
     // ← ← ← CONFIRMACIÓN CON DETALLES
     const metodoLabel = METODOS_PAGO.find(m => m.value === metodoPago)?.label || metodoPago;
-    const confirmMessage = `¿Confirmar pago de comisiones?
-    
+    const confirmMessage = `¿Confirmar liquidacion?
+
 📋 Comisiones: ${comisionesValidas.length} (${formatMoney(totalComisiones)})
-🎫 Vales: ${valesValidos.length} (-${formatMoney(totalVales)})
+🎫 Propinas: ${propinasValidas.length} (${formatMoney(totalPropinas)})
+Vales: ${valesValidos.length} (-${formatMoney(totalVales)})
 💵 Neto: ${formatMoney(montoNeto)}
 💳 Método: ${metodoLabel}
 
@@ -443,7 +470,7 @@ ${notasPago ? `📝 Notas: ${notasPago}` : ''}`;
     if (!window.confirm(confirmMessage)) return;
 
     setLoading(true);
-    
+
     try {
       // ← ← ← CONSTRUIR PAYLOAD VALIDADO
       const payload = {
@@ -452,11 +479,12 @@ ${notasPago ? `📝 Notas: ${notasPago}` : ''}`;
         total_vales_confirmado: totalVales.toFixed(2),
         monto_neto_confirmado: montoNeto.toFixed(2),
         vales_ids: valesValidos,
-        propinas_ids: [],  // ← ← ← Mantener compatibilidad con backend
+        total_propinas_confirmado: totalPropinas.toFixed(2),
+        propinas_ids: propinasValidas,  // ← ← ← Mantener compatibilidad con backend
         notas: notasPago?.trim() || '',
         metodo_pago: metodoPago
       };
-      
+
       // ← ← ← LOG DE AUDITORÍA (solo en desarrollo)
       if (process.env.NODE_ENV === 'development') {
         console.log('📦 [ComisionesModal] Payload validado:', {
@@ -476,13 +504,13 @@ ${notasPago ? `📝 Notas: ${notasPago}` : ''}`;
       });
 
       const result = await safeApiResponse<PagarComisionesResponse>(
-        res, 
+        res,
         ['recibo_codigo', 'monto_neto']
       );
 
       if (result.ok && result.data?.recibo_codigo) {
         const data = result.data;
-        
+
         // ← ← ← MENSAJE DE ÉXITO DETALLADO
       /* Confirmacion exitosa omitida */;
 
@@ -492,22 +520,22 @@ ${notasPago ? `📝 Notas: ${notasPago}` : ''}`;
 
 
 
-        
+
         // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
         // ← ← ← CLAVE: onPagoExitoso es OPCIONAL - usar optional chaining
         // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
         onPagoExitoso?.(data.recibo_codigo);
-        
+
         onClose();
       } else {
         // ← ← ← MANEJO DE ERROR DEL BACKEND
         const backendError = result?.error || result?.data?.error || 'Error desconocido del servidor';
-        console.error('❌ Error del servidor:', { 
-          status: result?.status, 
+        console.error('❌ Error del servidor:', {
+          status: result?.status,
           error: backendError,
-          data: result?.data 
+          data: result?.data
         });
-        
+
         // ← ← ← ERRORES ESPECÍFICOS PARA MEJOR UX
     // ← ← ← CORREGIDO: Verificar que backendError es string antes de usar métodos
     const errorLower = typeof backendError === 'string' ? backendError.toLowerCase() : '';
@@ -522,31 +550,31 @@ ${notasPago ? `📝 Notas: ${notasPago}` : ''}`;
   setUiError('No se encontraron comisiones válidas para pagar. Verifica el rango de fechas.');
 } else {
   // ← ← ← CORREGIDO: Convertir unknown a string ← ← ←
-  const errorMessage = typeof backendError === 'string' 
-    ? backendError 
+  const errorMessage = typeof backendError === 'string'
+    ? backendError
     : String(backendError ?? 'Error desconocido');
-  
+
   setUiError(errorMessage);
 }
 
 // ← ← ← TAMBIÉN CORREGIR EL THROW ← ← ←
-const errorToThrow = typeof backendError === 'string' 
-  ? backendError 
+const errorToThrow = typeof backendError === 'string'
+  ? backendError
   : String(backendError ?? 'Error desconocido');
 throw new Error(errorToThrow);
       }
-      
+
     } catch (err: unknown) {
       console.error('❌ Error crítico en handlePagar:', err);
-      const message = err instanceof Error 
-        ? err.message 
+      const message = err instanceof Error
+        ? err.message
         : 'Error inesperado al procesar el pago';
-      
+
       // ← ← ← NO sobrescribir error específico del backend
       if (!uiError) {
         setUiError(message);
       }
-      
+
       alert(`❌ ${message}`);
     } finally {
       setLoading(false);
@@ -558,11 +586,11 @@ throw new Error(errorToThrow);
   // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
   const formatMoney = useCallback((val: number | string | null | undefined): string => {
     const num = parseMoney(val);
-    return new Intl.NumberFormat('es-CO', { 
-      style: 'currency', 
-      currency: 'COP', 
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
+    return new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
     }).format(num);
   }, []);
 
@@ -591,36 +619,37 @@ throw new Error(errorToThrow);
     .filter(v => selectedVales.includes(v.id))
     .reduce((sum, v) => sum + parseMoney(v.monto), 0);
 
-  const montoNeto = totalComisionesSeleccionadas - totalValesSeleccionados;
+  const totalPropinasSeleccionadas = (comisionesData?.propinas || []).filter(p => selectedPropinas.includes(p.id)).reduce((sum, p) => sum + Math.round(p.monto_propina * 100), 0) / 100;
+  const montoNeto = (Math.round(totalComisionesSeleccionadas * 100) + Math.round(totalPropinasSeleccionadas * 100) - Math.round(totalValesSeleccionados * 100)) / 100;
   const metodoSeleccionado = METODOS_PAGO.find(m => m.value === metodoPago);
 
   return (
     <div className="fixed inset-0 z-[95] bg-black/80 flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[95vh] flex flex-col border border-gray-700">
-        
+
         {/* ← ← ← HEADER */}
         <div className="p-6 border-b border-gray-700 flex justify-between items-center bg-gray-900 rounded-t-2xl">
           <div>
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">💰 Pagar Comisiones a Empleado</h2>
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">💰 Liquidar Comisiones y Propinas</h2>
             <p className="text-sm text-gray-400 mt-1">Selecciona el período y los items a pagar</p>
           </div>
-          <button 
-            onClick={() => { resetModal(); onClose(); }} 
+          <button
+            onClick={() => { resetModal(); onClose(); }}
             className="text-gray-400 hover:text-white text-2xl transition-colors"
-            aria-label="Cerrar modal"
+            disabled={loading} aria-label="Cerrar modal"
           >
             &times;
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          
+
           {/* ← ← ← ALERTA DE ERROR DE UI (si existe) */}
           {uiError && (
             <div className="bg-red-900/30 border border-red-700 text-red-300 px-4 py-3 rounded-lg text-sm flex items-start gap-2">
               <span>⚠️</span>
               <span>{uiError}</span>
-              <button 
+              <button
                 onClick={() => setUiError(null)}
                 className="ml-auto text-red-400 hover:text-red-200"
                 aria-label="Cerrar alerta"
@@ -629,14 +658,14 @@ throw new Error(errorToThrow);
               </button>
             </div>
           )}
-          
+
           {/* ← ← ← FORMULARIO DE BÚSQUEDA */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 bg-gray-900/50 p-4 rounded-xl border border-gray-700">
             <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-gray-400 mb-1">👤 Profesional</label>
               <select
                 value={profesionalId}
-                onChange={(e) => setProfesionalId(e.target.value)}
+                onChange={(e) => { setProfesionalId(e.target.value); resetModal(); }}
                 className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded text-white focus:border-blue-500 focus:outline-none disabled:opacity-50"
                 disabled={loading}
               >
@@ -650,10 +679,10 @@ throw new Error(errorToThrow);
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-1">📅 Desde</label>
-              <input 
-                type="date" 
-                value={fechaInicio} 
-                onChange={(e) => setFechaInicio(e.target.value)} 
+              <input
+                type="date"
+                value={fechaInicio}
+                onChange={(e) => { setFechaInicio(e.target.value); resetModal(); }}
                 className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded text-white focus:border-blue-500 focus:outline-none disabled:opacity-50"
                 disabled={loading}
                 max={fechaFin || undefined}
@@ -661,10 +690,10 @@ throw new Error(errorToThrow);
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-1">📅 Hasta</label>
-              <input 
-                type="date" 
-                value={fechaFin} 
-                onChange={(e) => setFechaFin(e.target.value)} 
+              <input
+                type="date"
+                value={fechaFin}
+                onChange={(e) => { setFechaFin(e.target.value); resetModal(); }}
                 className="w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded text-white focus:border-blue-500 focus:outline-none disabled:opacity-50"
                 disabled={loading}
                 min={fechaInicio || undefined}
@@ -690,7 +719,7 @@ throw new Error(errorToThrow);
           {/* ← ← ← RESULTADOS: COMISIONES Y VALES */}
           {comisionesData && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              
+
               {/* ← ← ← LISTA DE COMISIONES */}
               <div className="space-y-4">
                 <div className="flex justify-between items-center">
@@ -701,7 +730,7 @@ throw new Error(errorToThrow);
                     Total: {formatMoney(comisionesData.total_comisiones)}
                   </span>
                 </div>
-                
+
                 <div className="bg-gray-900 rounded-xl border border-gray-700 max-h-[400px] overflow-y-auto">
                   {!comisionesData.comisiones?.length ? (
                     <p className="p-4 text-center text-gray-500">No hay comisiones pendientes en este rango.</p>
@@ -712,18 +741,18 @@ throw new Error(errorToThrow);
                         console.warn('⚠️ Comisión inválida omitida:', com);
                         return null;
                       }
-                      
+
                       const isSelected = selectedComisiones.includes(com.cita_id);
                       return (
-                        <label 
-                          key={com.cita_id} 
+                        <label
+                          key={com.cita_id}
                           className={`flex items-center gap-3 p-3 border-b border-gray-700 hover:bg-gray-800 cursor-pointer transition-colors ${
                             isSelected ? 'bg-blue-900/10 border-blue-700' : ''
                           }`}
                         >
                           <input
                             type="checkbox"
-                            checked={isSelected}
+                            disabled={loading} checked={isSelected}
                             onChange={(e) => {
                               if (e.target.checked) {
                                 setSelectedComisiones(prev => [...prev, com.cita_id]);
@@ -755,6 +784,7 @@ throw new Error(errorToThrow);
                     }).filter(Boolean)
                   )}
                 </div>
+<div className="space-y-2"><div className="flex justify-between items-center"><h3 className="text-lg font-bold text-white">Propinas pendientes ({comisionesData.propinas.length})</h3><button type="button" disabled={loading} className="text-sm text-blue-400" onClick={() => setSelectedPropinas(selectedPropinas.length === comisionesData.propinas.length ? [] : comisionesData.propinas.map(p => p.id))}>{selectedPropinas.length === comisionesData.propinas.length ? "Deseleccionar todas" : "Seleccionar todas"}</button></div><div className="bg-gray-900 rounded-xl border border-gray-700 max-h-[250px] overflow-y-auto">{comisionesData.propinas.length === 0 ? <p className="p-4 text-center text-gray-500">No hay propinas pendientes en este rango.</p> : comisionesData.propinas.map(p => <label key={p.id} className="flex items-center gap-3 p-3 border-b border-gray-700 cursor-pointer hover:bg-gray-800"><input type="checkbox" disabled={loading} checked={selectedPropinas.includes(p.id)} onChange={e => setSelectedPropinas(prev => e.target.checked ? [...prev, p.id] : prev.filter(id => id !== p.id))} className="w-5 h-5"/><div className="flex-1 min-w-0"><div className="flex justify-between text-sm"><span className="text-white font-semibold">{p.recibo_codigo}</span><span className="text-green-400 font-bold">{formatMoney(p.monto_propina)}</span></div><div className="text-xs text-gray-400">{formatDate(p.fecha)} | {p.cliente}</div></div></label>)}</div></div>
               </div>
 
               {/* ← ← ← PANEL DERECHO: VALES + RESUMEN */}
@@ -762,7 +792,7 @@ throw new Error(errorToThrow);
                 <h3 className="text-lg font-bold text-white">
                   🎫 Vales a Descontar ({valesPendientes.length})
                 </h3>
-                
+
                 <div className="bg-gray-900 rounded-xl border border-gray-700 max-h-[200px] overflow-y-auto mb-4">
                   {valesPendientes.length === 0 ? (
                     <p className="p-4 text-center text-gray-500">No hay vales pendientes.</p>
@@ -770,18 +800,18 @@ throw new Error(errorToThrow);
                     valesPendientes.map((vale) => {
                       // ← ← ← VALIDAR VALE ANTES DE RENDERIZAR
                       if (!isValidId(vale.id)) return null;
-                      
+
                       const isSelected = selectedVales.includes(vale.id);
                       return (
-                        <label 
-                          key={vale.id} 
+                        <label
+                          key={vale.id}
                           className={`flex items-center gap-3 p-3 border-b border-gray-700 hover:bg-gray-800 cursor-pointer transition-colors ${
                             isSelected ? 'bg-red-900/10 border-red-700' : ''
                           }`}
                         >
                           <input
                             type="checkbox"
-                            checked={isSelected}
+                            disabled={loading} checked={isSelected}
                             onChange={(e) => {
                               if (e.target.checked) {
                                 setSelectedVales(prev => [...prev, vale.id]);
@@ -856,7 +886,7 @@ throw new Error(errorToThrow);
                     <span className="text-green-400 font-bold">{formatMoney(totalComisionesSeleccionadas)}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-400">(-) Vales:</span>
+                    <span className="text-gray-400">Total Propinas:</span><span className="text-green-400 font-bold">{formatMoney(totalPropinasSeleccionadas)}</span></div><div className="flex justify-between text-sm"><span className="text-gray-400">(-) Vales:</span>
                     <span className="text-red-400 font-bold">-{formatMoney(totalValesSeleccionados)}</span>
                   </div>
                   <div className="border-t border-gray-700 pt-2 mt-2">
@@ -882,8 +912,8 @@ throw new Error(errorToThrow);
 
         {/* ← ← ← FOOTER: ACCIONES */}
         <div className="p-6 border-t border-gray-700 bg-gray-900 rounded-b-2xl flex justify-end gap-3">
-          <button 
-            onClick={() => { resetModal(); onClose(); }} 
+          <button
+            onClick={() => { resetModal(); onClose(); }}
             className="px-6 py-3 bg-gray-700 hover:bg-gray-600 text-white rounded-lg font-medium transition-colors disabled:opacity-50"
             disabled={loading}
           >
@@ -892,9 +922,9 @@ throw new Error(errorToThrow);
           <button
             onClick={handlePagar}
             disabled={
-              loading || 
-              montoNeto < 0 || 
-              (selectedComisiones.length === 0 && selectedVales.length === 0) ||
+              loading ||
+              montoNeto < 0 ||
+              (selectedComisiones.length === 0 && selectedPropinas.length === 0) ||
               !comisionesData
             }
             className="px-8 py-3 bg-green-600 hover:bg-green-700 text-white rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors"
