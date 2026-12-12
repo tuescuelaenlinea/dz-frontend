@@ -1,6 +1,7 @@
 // components/admin/CajaReciboModal.tsx
 'use client';
 
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { getFechaColombia, getHoraColombia, getFechaHoraColombia, formatFechaColombia } from '@/lib/dateUtils';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import ProfessionalModal from '@/components/booking/ProfessionalModal';
@@ -4693,6 +4694,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     placeholder="Notas adicionales para este recibo..."
                   />
                 </div>
+{tipoRecibo === 'venta' && <div className="mt-3 flex flex-wrap gap-2 text-gray-200"><BotonInstrucciones documentoId="referidos" /><BotonInstrucciones documentoId="aliados" /></div>}
 
 
 

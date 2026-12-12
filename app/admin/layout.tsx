@@ -269,6 +269,7 @@ useEffect(() => {
   });
 
   const rolExpirado = !esSuperadmin && !loadingPermisos && menuItemsFiltrados.length === 0;
+  if (!rolExpirado && !loadingPermisos) menuItemsFiltrados.push({ href: '/admin/ayuda', label: 'Ayuda', icon: '?' });
 
   // ==========================================
   // ESTADOS DE CARGA
