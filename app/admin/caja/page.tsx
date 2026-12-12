@@ -1971,22 +1971,35 @@ const cargarRecibosRecientes = async (
     }
     
     const data = await res.json();
-    const todosRecibos = Array.isArray(data) ? data : (data.results || []);
-    console.log('📦 Total recibos cargados:', todosRecibos.length);
-    
-    // Separar por tipo
-    const ventas = todosRecibos
-      .filter((r: ReciboCaja) => r.tipo === 'venta' && r.estado !== 'anulado')
-      .slice(0, 10);
-    const comisiones = todosRecibos
-      .filter((r: ReciboCaja) =>
-        (r.tipo === 'salida' || r.tipo === 'entrada') && r.estado !== 'anulado'
-      )
-      .slice(0, 10);
-    
-    setRecibosVentas(ventas);
-    setRecibosComisiones(comisiones);
-    setRecibosRecientes(todosRecibos.slice(0, 10));
+    const todosRecibos: ReciboCaja[] = Array.isArray(data) ? data : (data.results || []);
+    const ids = new Set(todosRecibos.map(r => r.id));
+    const paginas = new Set<string>();
+    let next = Array.isArray(data) ? null : data.next;
+    while (next) {
+      const siguiente = new URL(url, window.location.origin);
+      siguiente.search = new URL(next, siguiente).search;
+      if (paginas.has(siguiente.href)) throw new Error('Paginacion repetida de recibos');
+      paginas.add(siguiente.href);
+      const respuesta = await fetch(siguiente.href, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
+      if (!respuesta.ok) throw new Error('Error cargando pagina de recibos');
+      const pagina = await respuesta.json();
+      for (const recibo of (Array.isArray(pagina) ? pagina : (pagina.results || []))) {
+        if (!ids.has(recibo.id)) {
+          ids.add(recibo.id);
+          todosRecibos.push(recibo);
+        }
+      }
+      next = Array.isArray(pagina) ? null : pagina.next;
+    }
+    const visibles = todosRecibos.filter(r => r.estado !== 'anulado');
+    if (esSesionActiva || !sessionId) {
+      visibles.sort((a, b) => Number(b.estado === 'borrador') - Number(a.estado === 'borrador'));
+    }
+    setRecibosVentas(visibles.filter(r => r.tipo === 'venta'));
+    setRecibosComisiones(visibles.filter(r => r.tipo === 'salida' || r.tipo === 'entrada'));
+    setRecibosRecientes(todosRecibos);
     
   } catch (err) {
     console.error('❌ Error cargando recibos:', err);
