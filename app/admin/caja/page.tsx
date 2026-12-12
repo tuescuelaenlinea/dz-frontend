@@ -10,6 +10,7 @@ import ReciboImpresionModal from '@/components/admin/ReciboImpresionModal';
 import FullScreenButton from '@/components/ui/FullScreenButton';
 import ReporteCierreCajaModal from '@/components/admin/ReporteCierreCajaModal';
 import ReportesModal from '@/components/admin/ReportesModal';
+import InformeFinancieroModal from '@/components/admin/InformeFinancieroModal';
 import LibroDiarioModal from '@/components/admin/LibroDiarioModal';
 import LibroMayorModal from '@/components/admin/LibroMayorModal';
 import ModalValesPendientes from '@/components/admin/caja/ModalValesPendientes';
@@ -280,6 +281,7 @@ export default function CajaPage() {
 
   const [modalLibroDiarioOpen, setModalLibroDiarioOpen] = useState(false);
   const [modalLibroMayorOpen, setModalLibroMayorOpen] = useState(false);
+  const [modalInformeFinancieroOpen, setModalInformeFinancieroOpen] = useState(false);
 
     // ← ← ← INICIO: ESTADOS PARA SUPERADMIN ← ← ←
   const [esSuperadmin, setEsSuperadmin] = useState(false);
@@ -5318,11 +5320,14 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
 />
 
  {/* ← ← ← MODAL CENTRAL DE REPORTES ← ← ← */}
+{modalInformeFinancieroOpen && <InformeFinancieroModal onClose={() => setModalInformeFinancieroOpen(false)} apiUrl={apiUrl} token={token} />}
 <ReportesModal
   isOpen={modalReportesOpen}
   onClose={() => setModalReportesOpen(false)}
   onSeleccionarReporte={(tipo) => {
-    if (tipo === 'cierre_caja') {
+    if (tipo === 'informe_financiero') {
+      setModalInformeFinancieroOpen(true);
+    } else if (tipo === 'cierre_caja') {
       // Si viene del modal de reportes, usar la sesión activa o la seleccionada en historial
       const idAUsar = sesionSeleccionada?.id || sessionActiva?.id;
       if (idAUsar) {
