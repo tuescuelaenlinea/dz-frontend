@@ -1,6 +1,7 @@
 'use client';
 //app/admin/aliados/page.tsx
 import { useState, useEffect } from 'react';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import AliadosTab from '@/components/AliadosTab';
 import ConveniosTab from '@/components/ConveniosTab';
 import EmpleadosTab from '@/components/EmpleadosTab';
@@ -21,7 +22,7 @@ export default function AliadosPage() {
   return (
     <div className="min-h-screen bg-gray-900 p-6">
       {/* Header */}
-      <div className="mb-8">
+      <div className="mb-8 relative"><div className="mb-3 flex justify-end text-gray-200"><BotonInstrucciones documentoId="aliados" /></div>
         <h1 className="text-3xl font-bold text-white mb-2">
           🤝 Módulo de Aliados
         </h1>
