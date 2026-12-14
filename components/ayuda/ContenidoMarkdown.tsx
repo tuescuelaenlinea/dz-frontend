@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 function inline(s:string) { return s.split(/(\*\*[^*]+\*\*)/g).map((p,i)=>p.startsWith('**')&&p.endsWith('**')?<strong key={i}>{p.slice(2,-2)}</strong>:<Fragment key={i}>{p}</Fragment>); }
-export default function ContenidoMarkdown({contenido}:{contenido:string}) {
+function BloquesMarkdown({contenido}:{contenido:string}) {
  const lines=contenido.replace(/\r/g,'').split('\n'); const blocks=[];
  for(let i=0;i<lines.length;i++){
  const s=lines[i].trim(); if(!s)continue;
@@ -10,4 +10,25 @@ export default function ContenidoMarkdown({contenido}:{contenido:string}) {
  if(s.startsWith('|') && /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[i+1]||'') && (lines[i+1]||'').includes('-')){const start=i,cells=(v:string)=>v.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim()),headers=cells(s),rows=[];i+=2;while(i<lines.length&&lines[i].trim().startsWith('|')){rows.push(<tr key={i}>{cells(lines[i]).map((c,j)=><td key={j} className="border p-2">{inline(c)}</td>)}</tr>);i++;}i--;blocks.push(<div key={start} className="overflow-x-auto"><table className="w-full border-collapse text-sm"><thead><tr>{headers.map((c,j)=><th key={j} className="border p-2 text-left">{inline(c)}</th>)}</tr></thead><tbody>{rows}</tbody></table></div>);continue;}
  blocks.push(<p key={i}>{inline(s)}</p>);
  } return <div className="space-y-3 break-words">{blocks}</div>;
+}
+
+export default function ContenidoMarkdown({contenido}:{contenido:string}) {
+ const marker = /^## Instrucciones detalladas\s*$/m;
+ const match = marker.exec(contenido);
+ if (!match) return <BloquesMarkdown contenido={contenido}/>;
+ const resumen = contenido.slice(0, match.index);
+ const detalle = contenido.slice(match.index + match[0].length).trim();
+ const procedimientos = detalle.split(/(?=^###\s+)/m).filter(s=>s.trim());
+ return <div className="space-y-4">
+   <BloquesMarkdown contenido={resumen}/>
+   <h3 className="mt-4 text-lg font-semibold">Instrucciones detalladas</h3>
+   {procedimientos.map((p,i)=>{
+     const m=p.match(/^###\s+([^\n]+)\n?/);
+     if(!m)return <BloquesMarkdown key={i} contenido={p}/>;
+     return <details key={i} open={i===0} className="rounded-lg border border-gray-300 p-3">
+       <summary className="cursor-pointer font-semibold">{m[1]}</summary>
+       <div className="mt-3"><BloquesMarkdown contenido={p.slice(m[0].length)}/></div>
+     </details>;
+   })}
+ </div>;
 }
