@@ -631,7 +631,7 @@ useEffect(() => {
     setBusquedaClienteLoading(true);
     try {
       const res = await fetch(
-        `${apiUrl}/usuarios/?search=${encodeURIComponent(termino)}&limit=10`,
+        `${apiUrl}/clientes/registrar/?search=${encodeURIComponent(termino)}`,
         {
           headers: token ? { 'Authorization': `Bearer ${token}` } : {}
         }
@@ -678,14 +678,25 @@ useEffect(() => {
 }, []);
 
 // ← ← ← NUEVO useMemo: Filtrar clientes ← ← ←
-const clientesFiltrados = useMemo(() => {
-  if (!clienteSearchTerm.trim()) return clientes;
-  return clientes.filter(c => 
-    c.nombre.toLowerCase().includes(clienteSearchTerm.toLowerCase()) ||
-    c.telefono.includes(clienteSearchTerm) ||
-    c.email.toLowerCase().includes(clienteSearchTerm.toLowerCase())
-  );
-}, [clientes, clienteSearchTerm]);
+const [clientesBusqueda, setClientesBusqueda] = useState<Cliente[]>([]);
+  useEffect(() => {
+    const termino = clienteSearchTerm.trim();
+    setClientesBusqueda([]);
+    if (!showClientModal || termino.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${apiUrl}/clientes/registrar/?search=${encodeURIComponent(termino)}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        if (!res.ok) throw new Error('Error consultando clientes');
+        const data = await res.json();
+        if (!controller.signal.aborted) setClientesBusqueda((data.results || []).map((u: any) => ({ id: u.id, nombre: [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username, telefono: u.telefono || '', email: u.email || '', esRegistrado: true, userId: u.id })));
+      } catch (err) {
+        if (!controller.signal.aborted) console.error('Error consultando clientes', err);
+      }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [clienteSearchTerm, showClientModal, apiUrl, token]);
+  const clientesFiltrados = clienteSearchTerm.trim() ? clientesBusqueda : clientes;
 
 const handleAgregarMovimiento = () => {
   if (!movimientoDescripcion.trim()) {
@@ -1156,19 +1167,38 @@ const handleNuevoCliente = () => {
   setShowRegisterModal(true);
 };
 
-const handleGuardarNuevoCliente = () => {
-  if (!nuevoClienteData.nombre.trim()) {
-    alert('⚠️ El nombre es requerido');
+const guardandoClienteRef = useRef(false);
+const [guardandoCliente, setGuardandoCliente] = useState(false);
+const handleGuardarNuevoCliente = async () => {
+  if (guardandoClienteRef.current) return;
+  if (!nuevoClienteData.nombre.trim() || !nuevoClienteData.telefono.trim()) {
+    alert('Nombre y teléfono son obligatorios');
     return;
   }
-  
-  setClienteNombre(nuevoClienteData.nombre);
-  setClienteTelefono(nuevoClienteData.telefono);
-  setClienteEmail(nuevoClienteData.email);
-  setClienteSeleccionadoId(null);
-  setShowRegisterModal(false);
-  setShowClientModal(false);
-  alert(`✅ Cliente "${nuevoClienteData.nombre}" agregado`);
+  guardandoClienteRef.current = true;
+  setGuardandoCliente(true);
+  try {
+    const res = await fetch(`${apiUrl}/clientes/registrar/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(nuevoClienteData)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.usuario?.id) throw new Error(data.error || 'No se pudo registrar el cliente');
+    const u = data.usuario;
+    setClienteNombre([u.first_name, u.last_name].filter(Boolean).join(' '));
+    setClienteTelefono(u.telefono || '');
+    setClienteEmail(u.email || '');
+    setClienteSeleccionadoId(u.id);
+    setShowRegisterModal(false);
+    setShowClientModal(false);
+    alert(data.mensaje || 'Cliente registrado');
+  } catch (err) {
+    alert(err instanceof Error ? err.message : 'Error al registrar cliente');
+  } finally {
+    guardandoClienteRef.current = false;
+    setGuardandoCliente(false);
+  }
 };
 
 // ← ← ← NUEVA FUNCIÓN: Registrar Movimiento Operativo (Entrada/Salida) ← ← ←
@@ -1602,7 +1632,7 @@ if (emailParaVerificar) {
   try {
     // Buscar usuario por email
     const usuariosRes = await fetch(
-      `${apiUrl}/usuarios/?search=${encodeURIComponent(recibo.cliente_email)}`,
+      `${apiUrl}/clientes/registrar/?search=${encodeURIComponent(recibo.cliente_email)}`,
       {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       }
@@ -6365,7 +6395,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
         <button onClick={() => setShowRegisterModal(false)} className="flex-1 py-3 bg-gray-700 text-white rounded-lg font-semibold hover:bg-gray-600 transition-colors">
           Cancelar
         </button>
-        <button onClick={handleGuardarNuevoCliente} className="flex-1 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors">
+        <button onClick={handleGuardarNuevoCliente} disabled={guardandoCliente} className="flex-1 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors">
           ✅ Agregar
         </button>
       </div>

@@ -52,6 +52,7 @@ export default function EditCitaModal({
   const [clienteNombre, setClienteNombre] = useState('');
   const [clienteTelefono, setClienteTelefono] = useState('');
   const [clienteEmail, setClienteEmail] = useState('');
+  const [clienteVinculo, setClienteVinculo] = useState<number | null | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   
   // ← NUEVO: Estados para búsqueda de clientes
@@ -90,6 +91,7 @@ const [isEditingPrecio, setIsEditingPrecio] = useState(false);
     setClienteNombre(cita.cliente_nombre || '');
     setClienteTelefono(cita.cliente_telefono || '');
     setClienteEmail(cita.cliente_email || '');
+    setClienteVinculo(undefined);
     
     setValoresOriginales({
       precio: precioNum,
@@ -246,15 +248,28 @@ const [isEditingPrecio, setIsEditingPrecio] = useState(false);
   };
 
   // ← NUEVO: Filtrar clientes para búsqueda
-  const clientesFiltrados = clientes.filter((c: any) => 
-    c.nombre.toLowerCase().includes(clienteSearchTerm.toLowerCase()) ||
-    c.telefono.includes(clienteSearchTerm) ||
-    c.email.toLowerCase().includes(clienteSearchTerm.toLowerCase())
-  );
+  const [resultadosRemotos, setResultadosRemotos] = useState<any[]>([]);
+  useEffect(() => {
+    const termino = clienteSearchTerm.trim();
+    setResultadosRemotos([]);
+    if (!(showClientSearch) || termino.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${apiUrl}/clientes/registrar/?search=${encodeURIComponent(termino)}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        if (!res.ok) throw new Error('Error consultando clientes');
+        const data = await res.json();
+        if (!controller.signal.aborted) setResultadosRemotos((data.results || []).map((u: any) => ({id:u.id,nombre:[u.first_name,u.last_name].filter(Boolean).join(' ') || u.username,telefono:u.telefono || '',email:u.email || '',esRegistrado:true})));
+      } catch (err) { if (!controller.signal.aborted) console.error(err); }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [clienteSearchTerm, showClientSearch, apiUrl, token]);
+  const clientesFiltrados = clienteSearchTerm.trim() ? [...resultadosRemotos, ...clientes.filter((c:any) => !c.esRegistrado && (c.nombre.toLowerCase().includes(clienteSearchTerm.toLowerCase()) || c.telefono.includes(clienteSearchTerm) || c.email.toLowerCase().includes(clienteSearchTerm.toLowerCase())))] : clientes;
 
   // ← NUEVO: Manejar selección de cliente desde búsqueda
   const handleClienteSelect = (cliente: any) => {
     console.log('👤 [EditCitaModal] Cliente seleccionado:', cliente.nombre);
+    setClienteVinculo(cliente.esRegistrado ? cliente.id : null);
     setClienteNombre(cliente.nombre);
     setClienteTelefono(cliente.telefono || '');
     setClienteEmail(cliente.email || '');
@@ -328,6 +343,7 @@ const handlePrecioChange = (value: string) => {
       }
       
       // ← Verificar si hay cambios para enviar (además del teléfono por defecto)
+      if (clienteVinculo !== undefined) citaData.cliente = clienteVinculo;
       const hayCambiosReales = Object.keys(citaData).some(key => {
         if (key === 'cliente_telefono') {
           // El teléfono por defecto no cuenta como cambio si el original también estaba vacío
@@ -551,6 +567,7 @@ const handlePrecioChange = (value: string) => {
                   <button
                     type="button"
                     onClick={() => {
+                      setClienteVinculo(null);
                       setClienteNombre('');
                       setClienteTelefono('');
                       setClienteEmail('');

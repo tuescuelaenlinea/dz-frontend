@@ -246,14 +246,25 @@ export default function CitaDetailPanel({
     }
   }, [showServiceModal]);
 
-  const clientesFiltrados = useMemo(() => {
-    if (!clienteSearchTerm.trim()) return clientes;
-    return clientes.filter(c => 
-      c.nombre.toLowerCase().includes(clienteSearchTerm.toLowerCase()) ||
-      c.telefono.includes(clienteSearchTerm) ||
-      c.email.toLowerCase().includes(clienteSearchTerm.toLowerCase())
-    );
-  }, [clientes, clienteSearchTerm]);
+  const [clientesBusqueda, setClientesBusqueda] = useState<Cliente[]>([]);
+  useEffect(() => {
+    const termino = clienteSearchTerm.trim();
+    setClientesBusqueda([]);
+    if (!showClientModal || termino.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${apiUrl}/clientes/registrar/?search=${encodeURIComponent(termino)}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        if (!res.ok) throw new Error('Error consultando clientes');
+        const data = await res.json();
+        if (!controller.signal.aborted) setClientesBusqueda((data.results || []).map((u: any) => ({ id: u.id, nombre: [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username, telefono: u.telefono || '', email: u.email || '', esRegistrado: true, userId: u.id })));
+      } catch (err) {
+        if (!controller.signal.aborted) console.error('Error consultando clientes', err);
+      }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [clienteSearchTerm, showClientModal, apiUrl, token]);
+  const clientesFiltrados = clienteSearchTerm.trim() ? clientesBusqueda : clientes;
 
   const serviciosFiltrados = useMemo(() => {
     return serviciosDisponibles.filter((servicio: any) => {
@@ -313,12 +324,23 @@ export default function CitaDetailPanel({
   };
 
   const handleGuardarNuevoCliente = async () => {
-    if (!nuevoClienteData.nombre.trim()) {
-      alert('⚠️ El nombre es requerido');
+    if (!nuevoClienteData.nombre.trim() || !nuevoClienteData.telefono.trim()) {
+      alert('Nombre y telefono son obligatorios');
       return;
     }
 
     try {
+      const registro = await fetch(`${apiUrl}/clientes/registrar/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(nuevoClienteData)
+      });
+      const datos = await registro.json();
+      if (!registro.ok || !datos.usuario?.id) {
+        alert(datos.error || 'No se pudo registrar el cliente');
+        return;
+      }
+      const usuario = datos.usuario;
       const res = await fetch(`${apiUrl}/citas/${cita.id}/`, {
         method: 'PATCH',
         headers: {
@@ -326,10 +348,10 @@ export default function CitaDetailPanel({
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
-          cliente_nombre: nuevoClienteData.nombre.trim(),
-          cliente_telefono: nuevoClienteData.telefono.trim(),
-          cliente_email: nuevoClienteData.email.trim().toLowerCase(),
-          cliente: null
+          cliente_nombre: [usuario.first_name, usuario.last_name].filter(Boolean).join(' '),
+          cliente_telefono: usuario.telefono || '',
+          cliente_email: usuario.email || '',
+          cliente: usuario.id
         })
       });
 
