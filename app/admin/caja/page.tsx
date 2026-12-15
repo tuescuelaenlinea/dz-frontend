@@ -1,5 +1,6 @@
 // app/admin/caja/page.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { getFechaColombia, getHoraColombia, getFechaHoraColombia, formatFechaColombia, parseFechaColombia } from '@/lib/dateUtils';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -2842,7 +2843,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
         👑 Superadmin
         </span>
         )}
-        </h1>
+        </h1><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja"  /></div>
         <p className="text-gray-400 mt-1">
         {esSuperadmin
         ? 'Acceso total a todas las sesiones de caja del sistema'
@@ -4152,7 +4153,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
         <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4">
           <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
             <div className="p-6 border-b border-gray-700">
-              <h3 className="text-lg font-bold text-white">🔒 Cerrar Caja</h3>
+              <h3 className="text-lg font-bold text-white">🔒 Cerrar Caja</h3><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-09" /></div>
               <p className="text-sm text-gray-400 mt-1">
                 Turno: {sessionActiva.turno} • {formatDate(sessionActiva.hora_apertura)}
               </p>
@@ -4272,7 +4273,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
         <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4">
           <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
             <div className="p-6 border-b border-gray-700">
-              <h3 className="text-lg font-bold text-white">🎫 Nuevo Vale</h3>
+              <h3 className="text-lg font-bold text-white">🎫 Nuevo Vale</h3><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-08" /></div>
               <p className="text-sm text-gray-400 mt-1">
                 Anticipo a empleado
               </p>
@@ -4627,7 +4628,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
       🚨
     </div>
     <div className="flex-1">
-      <h3 className="text-lg font-bold text-yellow-400">Citas sin Recibo Detectadas</h3>
+      <h3 className="text-lg font-bold text-yellow-400">Citas sin Recibo Detectadas</h3><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-12" /></div>
       <p className="text-sm text-gray-300 mt-1">
         Se encontraron <span className="font-bold text-white">{citasHuerfanas.length}</span> cita(s) en total.
       </p>
@@ -4850,7 +4851,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
                       {/* Header del modal */}
                       <div className="p-6 border-b border-gray-700 flex items-center justify-between">
                         <div>
-                          <h3 className="text-lg font-bold text-white">📜 Historial de Sesiones</h3>
+                          <h3 className="text-lg font-bold text-white">📜 Historial de Sesiones</h3><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-10" /></div>
                           <p className="text-sm text-gray-400 mt-1">
                             Consulta sesiones cerradas o canceladas (solo lectura)
                           </p>

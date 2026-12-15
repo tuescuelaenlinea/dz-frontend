@@ -4694,7 +4694,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     placeholder="Notas adicionales para este recibo..."
                   />
                 </div>
-{tipoRecibo === 'venta' && <div className="mt-3 flex flex-wrap gap-2 text-gray-200"><BotonInstrucciones documentoId="referidos" /><BotonInstrucciones documentoId="aliados" /></div>}
+{tipoRecibo === 'venta' && <div className="mt-3 flex flex-wrap gap-2 text-gray-200"><BotonInstrucciones documentoId="caja" seccion="CAJA-02" /><BotonInstrucciones documentoId="referidos" /><BotonInstrucciones documentoId="aliados" /></div>}
 
 
 
@@ -5387,7 +5387,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
         <div className="fixed inset-0 z-[95] bg-black/80 flex items-center justify-center p-4">
           <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
             <div className="p-6 border-b border-gray-700">
-              <h3 className="text-lg font-bold text-white">💎 Distribuir Propina</h3>
+              <h3 className="text-lg font-bold text-white">💎 Distribuir Propina</h3><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-03" /></div>
               <p className="text-sm text-gray-400 mt-1">
                 Total propina: {formatMoney(propinaTotal)}
               </p>

@@ -1,5 +1,6 @@
 // components/admin/ReportesModal.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 interface ReportesModalProps {
   isOpen: boolean;
@@ -18,7 +19,7 @@ export default function ReportesModal({ isOpen, onClose, onSeleccionarReporte }:
           <div>
             <h3 className="text-xl font-bold text-white flex items-center gap-2">
               📊 Centro de Reportes
-            </h3>
+            </h3><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-11" /></div>
             <p className="text-sm text-gray-400 mt-1">
               Selecciona el reporte que deseas generar o visualizar
             </p>

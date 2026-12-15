@@ -1,5 +1,6 @@
 // componets/admin/EliminarReciboModal.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { useState, useEffect } from 'react';
 
 interface EliminarReciboModalProps {
@@ -259,7 +260,7 @@ export default function EliminarReciboModal({
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 max-h-[90vh] flex flex-col">
         <h3 className="text-xl font-bold text-red-600 mb-2 flex items-center gap-2">
           ⚠️ Anular Recibo
-        </h3>
+        </h3><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-06" /></div>
         <p className="text-gray-600 mb-4 text-sm">
           Estás a punto de anular el recibo <strong>{reciboCodigo}</strong> 
           <span className="block text-xs text-gray-500 mt-1">

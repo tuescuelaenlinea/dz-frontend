@@ -12,7 +12,7 @@ function BloquesMarkdown({contenido}:{contenido:string}) {
  } return <div className="space-y-3 break-words">{blocks}</div>;
 }
 
-export default function ContenidoMarkdown({contenido}:{contenido:string}) {
+export default function ContenidoMarkdown({contenido,seccion}:{contenido:string;seccion?:string}) {
  const marker = /^## Instrucciones detalladas\s*$/m;
  const match = marker.exec(contenido);
  if (!match) return <BloquesMarkdown contenido={contenido}/>;
@@ -25,7 +25,7 @@ export default function ContenidoMarkdown({contenido}:{contenido:string}) {
    {procedimientos.map((p,i)=>{
      const m=p.match(/^###\s+([^\n]+)\n?/);
      if(!m)return <BloquesMarkdown key={i} contenido={p}/>;
-     return <details key={i} open={i===0} className="rounded-lg border border-gray-300 p-3">
+     return <details key={i} open={seccion ? m[1].startsWith(seccion) : i===0} className="rounded-lg border border-gray-300 p-3">
        <summary className="cursor-pointer font-semibold">{m[1]}</summary>
        <div className="mt-3"><BloquesMarkdown contenido={p.slice(m[0].length)}/></div>
      </details>;
