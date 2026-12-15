@@ -80,6 +80,15 @@ En Nuevo Vale, selecciona Profesional, Monto, Sesión de Caja y Método de Pago.
 Para nómina fija, utiliza Nuevo anticipo de nómina fija, selecciona el empleado asociado al costo fijo de nómina del mes, registra Monto, Método de Pago y Notas. Confirma. El anticipo se descontará al liquidar la nómina mensual.
 Consulta los vales pendientes y corrige el método de pago mediante el control del vale. Antes de anular un movimiento, revisa los efectos informados por el sistema.
 
+**Pago de nómina fija con descuento de anticipos**
+1. Con caja abierta, crea un recibo de Gasto / Salida y pulsa Importar Costos Fijos Pendientes.
+2. Selecciona la nómina del empleado y período correspondiente. Revisa y selecciona los anticipos pendientes que vas a descontar.
+3. Comprueba el bruto, los anticipos y el neto. Ejemplo: $1.200.000 menos $608.000 = $592.000. No restes los anticipos dos veces.
+4. Si dejas un borrador, al reabrirlo verifica los anticipos y el neto. Si aparece una advertencia de conciliación, no publiques ni dupliques el recibo.
+5. Selecciona el medio real y pulsa Registrar Gasto. Revisa la confirmación y comprueba el recibo publicado, el costo pagado y los anticipos descontados.
+6. Para anular, consulta CAJA-06. Comprueba que el costo vuelva a pendiente y verifica los anticipos antes de liquidar nuevamente. No anules un anticipo real solo por anular la nómina.
+Si otra persona cierra la caja o falla la autenticación, verifica la sesión activa y vuelve a iniciar sesión si es necesario. Consulta el estado del recibo antes de repetir la operación.
+
 ### CAJA-09 — Cierre de Caja
 Revisa borradores, citas sin recibo, medios de pago, ingresos y egresos. Cuenta físicamente el efectivo.
 Pulsa Cerrar Caja, registra Saldo Final Real y completa la información de cierre. Confirma.

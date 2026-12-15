@@ -4698,7 +4698,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     placeholder="Notas adicionales para este recibo..."
                   />
                 </div>
-{tipoRecibo === 'venta' && <div className="mt-3 flex flex-wrap gap-2 text-gray-200"><BotonInstrucciones documentoId="caja" seccion="CAJA-02" /><BotonInstrucciones documentoId="referidos" /><BotonInstrucciones documentoId="aliados" /></div>}
+<div className="mt-3 flex flex-wrap gap-2 text-gray-200"><BotonInstrucciones documentoId="caja" seccion={tipoRecibo === 'salida' ? 'CAJA-08' : 'CAJA-02'} />{tipoRecibo === 'venta' && <><BotonInstrucciones documentoId="referidos" /><BotonInstrucciones documentoId="aliados" /></>}</div>
 
 
 
