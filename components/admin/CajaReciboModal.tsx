@@ -215,7 +215,7 @@ export default function CajaReciboModal({
       i.valesNomina!.map(v => `• ${v.codigo_vale}: $${v.monto.toLocaleString('es-CO')} [ID:${v.id}]`).join('\n') +
       '\nLos vales pasarán a estado "pagado" al publicar este recibo.'
     );
-    return [notas, ...grupos].filter(Boolean).join('\n\n');
+    return [grupos.length ? notas.split('--- VALES DESCONTADOS DE NÓMINA ---')[0].trim() : notas, ...grupos].filter(Boolean).join('\n\n');
   };
 
   const [montoPagar, setMontoPagar] = useState<number>(0);
@@ -1749,7 +1749,10 @@ if (emailParaVerificar) {
             const res = await fetch(`${apiUrl}/costos-fijos/${id}/`, { headers });
             if (!res.ok) throw new Error('No se pudo recuperar el costo fijo');
             const costo = await res.json();
-            const grupo = grupos.slice(1).find(g => g.trim().startsWith(`Costo fijo: ${id}\n`));
+            const bloques = grupos.slice(1).filter(g => Number(g.match(/^\s*Costo fijo:\s*(\d+)\s*Profesional:/)?.[1]) === id);
+            const grupo = bloques[0];
+            const firma = (g: string) => Array.from(g.matchAll(/\[ID:(\d+)\]/g), m => Number(m[1])).sort((a,b) => a-b).join(',');
+            if (bloques.some(g => firma(g) !== firma(grupo))) throw new Error('Anticipos contradictorios');
             let vales: ValeNomina[] = [];
             if (grupo) {
               const ids = Array.from(grupo.matchAll(/\[ID:(\d+)\]/g), m => Number(m[1]));
@@ -1762,7 +1765,7 @@ if (emailParaVerificar) {
             if (costo.tipo_beneficiario === 'profesional' && Math.round((Number(costo.monto) - vales.reduce((a,v) => a+v.monto,0))*100) !== Math.round(Number(i.subtotal)*100)) throw new Error('Nómina no conciliada');
             return { id, costo, vales };
           }));
-          if (grupos.length - 1 !== recuperados.filter(r => r.vales.length).length) throw new Error('Descuentos históricos sin identificación completa');
+          if (grupos.slice(1).some(g => !recuperados.some(r => r.vales.length && r.id === Number(g.match(/^\s*Costo fijo:\s*(\d+)\s*Profesional:/)?.[1]))) || new Set(recuperados.flatMap(r => r.vales.map((v: {id: number}) => v.id))).size !== recuperados.reduce((n,r) => n+r.vales.length,0)) throw new Error('Descuentos históricos sin identificación completa');
           setItems(prev => prev.map(i => {
             const r = recuperados.find(r => r.id === i.costoFijoId);
             return r ? {...i, tipo_beneficiario: r.costo.tipo_beneficiario, profesional_id: Number(r.costo.profesional) || undefined, profesionalNombre: r.costo.profesional_nombre, montoNominaOriginal: r.costo.tipo_beneficiario === 'profesional' ? Number(r.costo.monto) : undefined, valesNomina: r.vales} : i;
@@ -3281,6 +3284,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
     }
     
     // ← ← ← VALIDACIÓN: Si es modo edición y hay reciboId ← ← ←
+    if (errorRecuperacionNomina || modalValesPendientesOpen) { alert('Borrador no conciliado: se cerrará sin guardar cambios.'); onClose(); return; }
     if (modoEdicion && reciboId && estadoRecibo === 'borrador' && !publicacionConfirmada) {
       console.log('🔍 [handleClose] Modo edición detectado, verificando items...');
       
