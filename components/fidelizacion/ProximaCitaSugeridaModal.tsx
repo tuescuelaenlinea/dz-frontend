@@ -255,7 +255,7 @@ export default function ProximaCitaSugeridaModal({
     try {
       // Buscar historial de citas del cliente con este servicio
       const historialRes = await fetch(
-        `${apiUrl}/citas/?cliente=${clienteId}&servicio=${servicioId}&estado=completada&page_size=10`,
+        `${apiUrl}/citas/historial-frecuencia/?cliente=${clienteId}&servicio=${servicioId}`,
         { headers: token ? { 'Authorization': `Bearer ${token}` } : {} }
       );
 

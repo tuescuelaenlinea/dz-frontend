@@ -1663,7 +1663,7 @@ const handleAbrirModalComisiones = () => {
       }
       
       // 3. Preparar payload para método manual
-      const payload: any = {};
+      const payload: any = { session_caja_id: sessionActiva?.id };
       if (recibo.propina_metodo_distribucion === 'manual' && recibo.propina_total > 0) {
         payload.distribucion = calcularDistribucionManualCaja(
           recibo.items, 
@@ -3731,7 +3731,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
               ? parseFloat(resumen.total_ventas) 
               : parseFloat(sesionActual.total_ventas || '0');
             
-            const totalVentasOtros = Math.max(0, totalVentas - totalEntradasEfectivo);
+            const totalVentasOtros = resumen?.total_ventas_efectivo != null ? Math.max(0, totalVentas - Number(resumen.total_ventas_efectivo)) : null;
             
             const saldoInicial = parseFloat(sesionActual.saldo_inicial || '0');
             const saldoEfectivoEsperado = saldoInicial + totalEntradasEfectivo - totalSalidasEfectivo;
@@ -3799,7 +3799,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
                       {/* 5. Ventas en Otros Métodos */}
                     <div className="flex justify-between">
                       <span className="text-gray-400">💳 Ventas (Otros métodos):</span>
-                      <span className="text-blue-400 font-medium">+{formatMoney(totalVentasOtros)}</span>
+                      <span className="text-blue-400 font-medium">{totalVentasOtros === null ? "—" : `+${formatMoney(totalVentasOtros)}`}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-400">🛍️ Total Ventas:</span>

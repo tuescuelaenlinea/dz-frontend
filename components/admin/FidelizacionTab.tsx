@@ -86,7 +86,7 @@ const fetchConAuth = async (url: string, options: RequestInit = {}) => {
     ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
     ...options.headers,
   };
-  const res = await fetch(`https://api.dzsalon.com/api${url}`, { ...options, headers });
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://api.dzsalon.com/api'}${url}`, { ...options, headers });
   if (res.status === 401) console.error('⚠️ Error 401: No autorizado.');
   return res.json();
 };
@@ -335,7 +335,7 @@ export default function FidelizacionTab() {
 
     try {
       const token = getToken();
-      const res = await fetch(`https://api.dzsalon.com/api/fidelizacion/enviar-recordatorio/`, {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://api.dzsalon.com/api'}/fidelizacion/enviar-recordatorio/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -702,7 +702,7 @@ export default function FidelizacionTab() {
 
         {/* Historial de Citas Completadas */}
         <div className="lg:col-span-2 h-[400px] flex-shrink-0 overflow-y-auto custom-scrollbar bg-gray-800 rounded-xl border border-gray-700">
-          <HistorialCitasSection apiUrl="https://api.dzsalon.com/api" token={getToken()} />
+          <HistorialCitasSection apiUrl={process.env.NEXT_PUBLIC_API_URL || 'https://api.dzsalon.com/api'} token={getToken()} />
         </div>
       </div>
 

@@ -138,6 +138,9 @@ export default function CitaDetailPanel({
   const loadClientes = async () => {
     try {
       setLoadingClientes(true);
+      const citasPromise = fetch(`${apiUrl}/citas/`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
       const usuariosRes = await fetch(`${apiUrl}/usuarios/`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
@@ -157,9 +160,7 @@ export default function CitaDetailPanel({
         }));
       }
       
-      const citasRes = await fetch(`${apiUrl}/citas/`, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      });
+      const citasRes = await citasPromise;
       
       let clientesNoRegistrados: Cliente[] = [];
       if (citasRes.ok) {
@@ -364,7 +365,7 @@ export default function CitaDetailPanel({
         alert(`✅ Cliente "${nuevoClienteData.nombre}" agregado a la cita`);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al agregar el cliente: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al agregar el cliente: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error agregando nuevo cliente:', err);
@@ -392,7 +393,7 @@ export default function CitaDetailPanel({
         setShowServiceModal(false);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al actualizar el servicio: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al actualizar el servicio: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error actualizando servicio:', err);
@@ -419,7 +420,7 @@ export default function CitaDetailPanel({
         setShowProfessionalModal(false);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al actualizar el profesional: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al actualizar el profesional: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error actualizando profesional:', err);
@@ -455,7 +456,7 @@ export default function CitaDetailPanel({
         setShowDateModal(false);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al actualizar la fecha: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al actualizar la fecha: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error actualizando fecha:', err);
@@ -524,7 +525,7 @@ export default function CitaDetailPanel({
         setDisponibilidad(null);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al actualizar la hora: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al actualizar la hora: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error actualizando hora:', err);
@@ -561,7 +562,7 @@ export default function CitaDetailPanel({
         setShowPriceModal(false);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al actualizar el valor: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al actualizar el valor: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error actualizando precio:', err);
@@ -1047,15 +1048,7 @@ export default function CitaDetailPanel({
               />
             </div>
             <div className="overflow-y-auto max-h-96 p-2">
-              {loadingClientes ? (
-                <div className="flex items-center justify-center py-8 text-gray-400">
-                  <svg className="animate-spin h-6 w-6 mr-2" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                  </svg>
-                  Cargando clientes...
-                </div>
-              ) : (
+              {loadingClientes && <div className="text-xs text-gray-400 p-2">Cargando clientes...</div>}
                 <>
                   <button
                     onClick={handleNuevoCliente}
@@ -1099,7 +1092,7 @@ export default function CitaDetailPanel({
                     </div>
                   )}
                 </>
-              )}
+
             </div>
           </div>
         </div>
@@ -1130,7 +1123,7 @@ export default function CitaDetailPanel({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono *</label>
                 <input
                   type="tel"
                   value={nuevoClienteData.telefono}
@@ -1140,7 +1133,7 @@ export default function CitaDetailPanel({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Email</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Email (opcional)</label>
                 <input
                   type="email"
                   value={nuevoClienteData.email}

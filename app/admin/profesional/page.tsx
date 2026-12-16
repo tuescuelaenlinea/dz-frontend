@@ -1508,11 +1508,11 @@ const handleGuardarNuevoCliente = async () => {
                 <input type="text" value={nuevoClienteData.nombre} onChange={(e) => setNuevoClienteData(prev => ({ ...prev, nombre: e.target.value }))} className="w-full px-3 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-blue-500 focus:outline-none" placeholder="Ej: Juan Pérez" autoFocus />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono *</label>
                 <input type="tel" value={nuevoClienteData.telefono} onChange={(e) => setNuevoClienteData(prev => ({ ...prev, telefono: e.target.value }))} className="w-full px-3 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-blue-500 focus:outline-none" placeholder="Ej: 300 123 4567" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Email</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Email (opcional)</label>
                 <input type="email" value={nuevoClienteData.email} onChange={(e) => setNuevoClienteData(prev => ({ ...prev, email: e.target.value }))} className="w-full px-3 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-blue-500 focus:outline-none" placeholder="Ej: cliente@email.com" />
               </div>
             </div>

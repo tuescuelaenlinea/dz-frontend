@@ -1811,7 +1811,7 @@ const handlePrecioFocus = (e: React.FocusEvent<HTMLInputElement>) => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono *</label>
                 <input
                   type="tel"
                   value={nuevoClienteData.telefono}
@@ -1821,7 +1821,7 @@ const handlePrecioFocus = (e: React.FocusEvent<HTMLInputElement>) => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Email</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Email (opcional)</label>
                 <input
                   type="email"
                   value={nuevoClienteData.email}
