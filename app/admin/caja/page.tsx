@@ -2166,10 +2166,6 @@ if (sessionId) {
         return;
       }
 
-      if (validacion.excedido) {
-        alert(`⚠️ El monto excede el saldo disponible ($${validacion.disponible?.toLocaleString('es-CO') || 'N/A'})`);
-        return;
-      }
     
     setLoadingVale(true);
     
@@ -4315,15 +4311,16 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
                     placeholder="0"
                   />
                 </div>
+                {Number(nuevoVale.monto) > 500000 && (<p className="mt-2 text-xs text-yellow-400">El vale supera la referencia de $500.000. Puedes continuar.</p>)}
                 
                 {/* ← ← ← VALIDACIÓN DE SALDO ← ← ← */}
                {validacionSaldo && (
                 <div className={`mt-2 text-xs p-2 rounded ${
-                  validacionSaldo.excedido 
-                    ? 'bg-red-900/30 text-red-400 border border-red-700' 
+                  validacionSaldo.excedido
+                    ? 'bg-yellow-900/30 text-yellow-400 border border-yellow-700'
                     : 'bg-green-900/30 text-green-400 border border-green-700'
                 }`}>
-                  <p>💡 Límite: 50% del saldo ganado del mes</p>
+                  <p>💡 Referencia: 50% del saldo ganado del mes</p>
                   
                   {/* ← ← ← CORREGIDO: Verificar null antes de formatMoney ← ← ← */}
                   <p>
@@ -4335,7 +4332,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
                   </p>
                   
                   {validacionSaldo.excedido && (
-                    <p className="font-semibold mt-1">⚠️ Monto excede el límite</p>
+                    <p className="font-semibold mt-1">⚠️ Monto supera el límite recomendado. Puedes continuar.</p>
                   )}
                 </div>
               )}
@@ -4459,7 +4456,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
               </button>
               <button
                 onClick={handleCrearVale}
-                disabled={loadingVale || !nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja || !nuevoVale.metodo_pago || validacionSaldo?.excedido }
+                disabled={loadingVale || !nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja || !nuevoVale.metodo_pago }
                 className="flex-1 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {loadingVale ? (
@@ -5253,6 +5250,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
                 placeholder="0"
               />
             </div>
+                {Number(nuevoValeNomina.monto) > 500000 && (<p className="mt-2 text-xs text-yellow-400">El vale supera la referencia de $500.000. Puedes continuar.</p>)}
           </div>
 
           {/* Método de Pago (Lista desplegable sencilla, obligatoria, sin default) */}

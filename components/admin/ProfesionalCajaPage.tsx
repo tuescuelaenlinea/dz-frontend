@@ -496,10 +496,7 @@ const cargarVales = async () => {
       alert('⚠️ No se pudo validar el saldo. Intenta nuevamente.');
       return;
     }
-    if (validacion.excedido) {
-      alert(`⚠️ El monto excede el saldo disponible ($${validacion.disponible?.toLocaleString('es-CO') || 'N/A'})`);
-      return;
-    }
+
     setLoadingVale(true);
     try {
       const payload = {
@@ -1283,14 +1280,15 @@ const cargarVales = async () => {
                     placeholder="0"
                   />
                 </div>
+                {Number(nuevoVale.monto) > 500000 && (<p className="mt-2 text-xs text-yellow-400">El vale supera la referencia de $500.000. Puedes continuar.</p>)}
                 {/* Validación de saldo */}
                 {validacionSaldo && (
                   <div className={`mt-2 text-xs p-2 rounded ${
                     validacionSaldo.excedido
-                      ? 'bg-red-900/30 text-red-400 border border-red-700'
+                      ? 'bg-yellow-900/30 text-yellow-400 border border-yellow-700'
                       : 'bg-green-900/30 text-green-400 border border-green-700'
                   }`}>
-                    <p>💡 Límite: 50% del saldo ganado del mes</p>
+                    <p>💡 Referencia: 50% del saldo ganado del mes</p>
                     <p>
                       Disponible: {
                         validacionSaldo.disponible !== null
@@ -1299,7 +1297,7 @@ const cargarVales = async () => {
                       }
                     </p>
                     {validacionSaldo.excedido && (
-                      <p className="font-semibold mt-1">⚠️ Monto excede el límite</p>
+                      <p className="font-semibold mt-1">⚠️ Monto supera el límite recomendado. Puedes continuar.</p>
                     )}
                   </div>
                 )}
@@ -1376,7 +1374,7 @@ const cargarVales = async () => {
               </button>
               <button
                 onClick={handleCrearVale}
-                disabled={loadingVale || !nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja || validacionSaldo?.excedido}
+                disabled={loadingVale || !nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja}
                 className="flex-1 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {loadingVale ? (
