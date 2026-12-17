@@ -81,6 +81,18 @@ export default function CitaDetailPanel({
 }: CitaDetailPanelProps) {
   
   // ← ← ← ESTADOS PARA EL MODAL DE CLIENTES ← ← ←
+  const [estadoEliminacion, setEstadoEliminacion] = useState<{ permitido: boolean; motivo: string; citaId: number } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    setEstadoEliminacion(null);
+    fetch(`${apiUrl}/citas/${cita.id}/estado-eliminacion/`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: controller.signal })
+      .then(async res => { if (!res.ok) throw new Error("Consulta fallida"); return res.json(); })
+      .then(data => { if (!controller.signal.aborted) setEstadoEliminacion({ ...data, citaId: cita.id }); })
+      .catch(() => { if (!controller.signal.aborted) setEstadoEliminacion({ permitido: false, motivo: "No se pudo verificar el recibo. Reabra la cita.", citaId: cita.id }); });
+    return () => controller.abort();
+  }, [apiUrl, token, cita.id]);
+  const motivoEliminar = estadoEliminacion?.citaId !== cita.id ? "Verificando recibo asociado..." : !estadoEliminacion.permitido ? estadoEliminacion.motivo : Number(cita.pago_acumulado || 0) > 0 || cita.pago_estado === "pagado" ? "La cita tiene pagos registrados." : "";
+
   const [showClientModal, setShowClientModal] = useState(false);
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [clienteSearchTerm, setClienteSearchTerm] = useState('');
@@ -574,6 +586,7 @@ export default function CitaDetailPanel({
 
   // ← ← ← NUEVO: MANEJAR ELIMINACIÓN DE CITA (BLINDADO CON LOGS) ← ← ←
   const handleEliminarCita = async () => {
+    if (motivoEliminar) { alert(motivoEliminar); return; }
     console.log("🔥 [handleEliminarCita] 1. Función iniciada. Cita ID:", cita.id);
     
     try {
@@ -1015,13 +1028,14 @@ export default function CitaDetailPanel({
               console.log("🖱️ [BOTON] Click detectado en 'Eliminar Cita'");
               handleEliminarCita();
             }}
-            className="w-full py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg font-medium transition-colors text-xs flex items-center justify-center gap-2 cursor-pointer"
+            disabled={!!motivoEliminar} title={motivoEliminar || "Eliminar cita"} className="w-full py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg font-medium transition-colors text-xs flex items-center justify-center gap-2 cursor-pointer disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
             Eliminar Cita
           </button>
+          {motivoEliminar && <p className="text-xs text-gray-600 text-center">{motivoEliminar}</p>}
         </div>
       </div>
 
