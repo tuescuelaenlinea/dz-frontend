@@ -2653,7 +2653,7 @@ const handleCerrarCaja = async () => {
           body: JSON.stringify({
             session_caja_id: sessionActiva?.id || null,
             recibos_ids: idsAAsignar,
-            solo_borradores: false
+            solo_borradores: true
           })
         });
         
