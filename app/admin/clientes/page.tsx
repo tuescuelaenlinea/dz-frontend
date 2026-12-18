@@ -1,296 +1,36 @@
-// app/admin/clientes/page.tsx
 'use client';
-import { formatFechaColombia } from "@/lib/dateUtils";
-import { useState, useEffect } from 'react';
-import { api } from '@/lib/api';
+import { useState, useEffect, useRef } from 'react';
+import ImportarClientesModal from '@/components/admin/ImportarClientesModal';
 import ClienteHistorialModal from '@/components/admin/ClienteHistorialModal';
 import CitaDetailAdminModal from '@/components/admin/CitaDetailAdminModal';
 
-interface CitaData {
-  id: number;
-  codigo_reserva: string;
-  cliente_nombre: string;
-  cliente_telefono: string;
-  cliente_email: string;
-  servicio_nombre: string;
-  profesional_nombre: string | null;
-  fecha: string;
-  hora_inicio: string;
-  precio_total: string;
-  estado: 'pendiente' | 'confirmada' | 'completada' | 'cancelada';
-  servicio: number;
-  profesional_id: number | null;
-  hora_fin: string;
-  metodo_pago: 'bold' | 'efectivo' | 'pendiente';
-  pago_estado: 'pendiente' | 'pagado' | 'reembolsado' | 'parcial';
-  estado_pago_detalle?: 'pendiente' | 'parcial' | 'pagado' | 'reembolsado';
-  notas_cliente?: string;
+type Cliente = {id:number; nombre:string; first_name:string; last_name:string; email:string; telefono:string; fecha_nacimiento:string|null; cumpleanos_dia:number|null; cumpleanos_mes:number|null; total_citas:number; ultima_cita:string|null};
+const vacio = {first_name:'',last_name:'',email:'',telefono:'',fecha_nacimiento:'',cumpleanos_dia:'',cumpleanos_mes:''};
+const meses=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+async function pedir(path:string, init:RequestInit={}) {
+ const token=localStorage.getItem('admin_token')||localStorage.getItem('token');
+ const res=await fetch((process.env.NEXT_PUBLIC_API_URL||'https://api.dzsalon.com/api')+path,{...init,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+ const data=await res.json();
+ if(!res.ok) throw new Error(data.error||data.detail||Object.entries(data).map(([k,v])=>k+': '+String(v)).join('; '));
+ return data;
 }
-
-interface ClienteUnico {
-  id: string;  // email o combinación nombre+teléfono
-  nombre: string;
-  email: string;
-  telefono: string;
-  total_citas: number;
-  ultima_cita: string;
-  citas: CitaData[];
-}
-
-export default function AdminClientesPage() {
-  const [clientes, setClientes] = useState<ClienteUnico[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [busqueda, setBusqueda] = useState('');
-  
-  // Estados para modales
-  const [clienteSeleccionado, setClienteSeleccionado] = useState<ClienteUnico | null>(null);
-  const [modalHistorialAbierto, setModalHistorialAbierto] = useState(false);
-  
-  const [citaParaDetalle, setCitaParaDetalle] = useState<CitaData | null>(null);
-  const [modalDetalleAbierto, setModalDetalleAbierto] = useState(false);
-
-  // Cargar clientes desde citas
-  useEffect(() => {
-    cargarClientes();
-  }, []);
-
-  const cargarClientes = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      
-      // ← Obtener token de admin
-      const token = localStorage.getItem('admin_token') || localStorage.getItem('token');
-      if (!token) {
-        throw new Error('No hay token de autenticación');
-      }
-      
-      // ← Fetch de todas las citas (admin ve todas)
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.dzsalon.com/api';
-      const res = await fetch(`${apiUrl}/citas/`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-      });
-      
-      if (!res.ok) {
-        throw new Error(`Error ${res.status}: ${res.statusText}`);
-      }
-      
-      const citas: CitaData[] = await res.json();
-      
-      // ← Extraer clientes únicos desde las citas
-      const mapaClientes = new Map<string, ClienteUnico>();
-      
-      for (const cita of citas) {
-        // ← Usar email como ID único, o fallback a nombre+teléfono
-        const claveCliente = cita.cliente_email?.trim() || 
-          `${cita.cliente_nombre.trim()}_${cita.cliente_telefono.trim()}`;
-        
-        if (!mapaClientes.has(claveCliente)) {
-          mapaClientes.set(claveCliente, {
-            id: claveCliente,
-            nombre: cita.cliente_nombre,
-            email: cita.cliente_email || '',
-            telefono: cita.cliente_telefono,
-            total_citas: 0,
-            ultima_cita: '',
-            citas: [],
-          });
-        }
-        
-        const cliente = mapaClientes.get(claveCliente)!;
-        cliente.citas.push(cita);
-        cliente.total_citas += 1;
-        
-        // Actualizar última cita (la más reciente)
-        if (!cliente.ultima_cita || new Date(cita.fecha) > new Date(cliente.ultima_cita)) {
-          cliente.ultima_cita = cita.fecha;
-        }
-      }
-      
-      // ← Convertir mapa a array y ordenar por última cita
-      const listaClientes = Array.from(mapaClientes.values())
-        .sort((a, b) => new Date(b.ultima_cita).getTime() - new Date(a.ultima_cita).getTime());
-      
-      setClientes(listaClientes);
-      console.log(`✅ Clientes cargados: ${listaClientes.length}`);
-      
-    } catch (err: any) {
-      console.error('❌ Error cargando clientes:', err);
-      setError(err.message || 'Error al cargar clientes');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Filtrar clientes por búsqueda
-  const clientesFiltrados = clientes.filter(cliente => {
-    const texto = busqueda.toLowerCase();
-    return (
-      cliente.nombre.toLowerCase().includes(texto) ||
-      cliente.email.toLowerCase().includes(texto) ||
-      cliente.telefono.includes(texto)
-    );
-  });
-
-  // Abrir modal de historial
-  const abrirHistorial = (cliente: ClienteUnico) => {
-    setClienteSeleccionado(cliente);
-    setModalHistorialAbierto(true);
-  };
-
-  // Abrir modal de detalle de cita
-  const abrirDetalleCita = (cita: CitaData) => {
-    setCitaParaDetalle(cita);
-    setModalDetalleAbierto(true);
-    // Cerrar modal de historial si está abierto
-    setModalHistorialAbierto(false);
-  };
-
-  const formatDate = (dateStr: string) => {
-    return formatFechaColombia(dateStr, {
-      day: 'numeric', month: 'short', year: 'numeric'
-    });
-  };
-
-  const formatPrice = (price: string) => {
-    const num = parseFloat(price) || 0;
-    return `$${num.toLocaleString('es-CO')}`;
-  };
-
-  if (loading) {
-    return (
-      <div className="p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-spin rounded-full h-12 w-12 border-4 border-blue-600 border-t-transparent"></div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="p-6">
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">👥 Clientes</h1>
-        <p className="text-gray-600">Listado de clientes registrados en el sistema</p>
-      </div>
-
-      {/* Buscador */}
-      <div className="mb-6">
-        <input
-          type="text"
-          placeholder="Buscar por nombre, email o teléfono..."
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-          className="w-full max-w-md px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-        />
-        <p className="text-sm text-gray-500 mt-1">
-          {clientesFiltrados.length} de {clientes.length} clientes
-        </p>
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
-          {error}
-          <button 
-            onClick={cargarClientes}
-            className="ml-2 text-red-600 hover:text-red-800 underline"
-          >
-            Reintentar
-          </button>
-        </div>
-      )}
-
-      {/* Tabla de Clientes */}
-      <div className="bg-white rounded-xl shadow overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Cliente
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Email
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Teléfono
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Citas
-              </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                Última Cita
-              </th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {clientesFiltrados.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-6 py-12 text-center text-gray-500">
-                  {busqueda ? 'No se encontraron clientes' : 'No hay clientes registrados'}
-                </td>
-              </tr>
-            ) : (
-              clientesFiltrados.map((cliente) => (
-                <tr 
-                  key={cliente.id}
-                  onClick={() => abrirHistorial(cliente)}
-                  className="hover:bg-gray-50 cursor-pointer transition-colors"
-                >
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="font-medium text-gray-900">{cliente.nombre}</div>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                    {cliente.email || '-'}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                    {cliente.telefono}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-800 rounded-full">
-                      {cliente.total_citas}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-gray-600">
-                    {formatDate(cliente.ultima_cita)}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Modal de Historial de Citas */}
-      {modalHistorialAbierto && clienteSeleccionado && (
-        <ClienteHistorialModal
-          cliente={clienteSeleccionado}
-          isOpen={modalHistorialAbierto}
-          onClose={() => {
-            setModalHistorialAbierto(false);
-            setClienteSeleccionado(null);
-          }}
-          onCitaClick={abrirDetalleCita}
-        />
-      )}
-
-      {/* Modal de Detalle de Cita */}
-      {modalDetalleAbierto && citaParaDetalle && (
-        <CitaDetailAdminModal
-          cita={citaParaDetalle}
-          isOpen={modalDetalleAbierto}
-          onClose={() => {
-            setModalDetalleAbierto(false);
-            setCitaParaDetalle(null);
-          }}
-          onCitaUpdated={cargarClientes}
-        />
-      )}
-    </div>
-  );
+export default function AdminClientesPage(){
+ const [lista,setLista]=useState<Cliente[]>([]),[total,setTotal]=useState(0),[page,setPage]=useState(1),[search,setSearch]=useState(''),[refresh,setRefresh]=useState(0);
+ const [filtroCumple,setFiltroCumple]=useState('todos'),[mesCumple,setMesCumple]=useState(new Date().getMonth()+1); const hoy=new Date();
+ const [loading,setLoading]=useState(true),[error,setError]=useState(''),[modal,setModal]=useState(false),[edit,setEdit]=useState<number|null>(null),[form,setForm]=useState(vacio),[saving,setSaving]=useState(false),[formError,setFormError]=useState('');
+ const [importar,setImportar]=useState(false); const historialRef=useRef(false); const [cargandoHistorial,setCargandoHistorial]=useState<number|null>(null);
+ const [historial,setHistorial]=useState<any>(null),[cita,setCita]=useState<any>(null);
+ useEffect(()=>{const ctrl=new AbortController(); const timer=setTimeout(()=>{setLoading(true);setError('');pedir('/clientes/listado/?page='+page+'&search='+encodeURIComponent(search)+'&cumpleanos='+filtroCumple+'&mes='+mesCumple,{signal:ctrl.signal}).then(d=>{setLista(d.results);setTotal(d.count)}).catch(e=>{if(!ctrl.signal.aborted)setError(e.message)}).finally(()=>{if(!ctrl.signal.aborted)setLoading(false)});},250);return()=>{clearTimeout(timer);ctrl.abort()}},[page,search,refresh,filtroCumple,mesCumple]);
+ function abrir(c?:Cliente){setEdit(c?.id??null);setForm(c?{first_name:c.first_name,last_name:c.last_name,email:c.email,telefono:c.telefono,fecha_nacimiento:c.fecha_nacimiento||'',cumpleanos_dia:c.fecha_nacimiento?'':String(c.cumpleanos_dia??''),cumpleanos_mes:c.fecha_nacimiento?'':String(c.cumpleanos_mes??'')}:vacio);setFormError('');setModal(true)}
+ async function guardar(e:React.FormEvent){e.preventDefault();if(saving)return;setSaving(true);setFormError('');try{const payload={...form,fecha_nacimiento:form.fecha_nacimiento||null,cumpleanos_dia:form.cumpleanos_dia?Number(form.cumpleanos_dia):null,cumpleanos_mes:form.cumpleanos_mes?Number(form.cumpleanos_mes):null};let id=edit;if(id===null){const d=await pedir('/clientes/registrar/',{method:'POST',body:JSON.stringify({nombre:(form.first_name+' '+form.last_name).trim(),telefono:form.telefono,email:form.email})});id=d.usuario.id;if(d.mensaje!=='Cliente creado'){setFormError('El cliente ya existe. Busquelo y edite sus datos desde el listado.');setRefresh(x=>x+1);return}setEdit(id)}await pedir('/clientes/'+id+'/',{method:'PATCH',body:JSON.stringify(payload)});setModal(false);setRefresh(x=>x+1)}catch(e:any){setFormError(e.message)}finally{setSaving(false)}}
+ async function verHistorial(c:Cliente){if(historialRef.current)return;historialRef.current=true;setCargandoHistorial(c.id);try{setError('');const citas=c.total_citas===0?[]:await pedir('/clientes/'+c.id+'/historial/');setHistorial({...c,id:String(c.id),citas,total_citas:citas.length,ultima_cita:c.ultima_cita||''})}catch(e:any){setError(e.message)}finally{historialRef.current=false;setCargandoHistorial(null)}}
+ const input='w-full border border-gray-300 rounded-lg px-3 py-2';
+ return <div className="p-6 space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold">Clientes</h1><p className="text-gray-500">Registro centralizado de clientes</p></div><div className="flex gap-2"><button className="border border-blue-600 text-blue-700 px-4 py-2 rounded-lg" disabled={cargandoHistorial!==null} onClick={()=>setImportar(true)}>Importar contactos</button><button className="bg-blue-600 text-white px-4 py-2 rounded-lg" disabled={cargandoHistorial!==null} onClick={()=>abrir()}>+ Nuevo cliente</button></div></div>
+ <input className={input+' max-w-md'} placeholder="Buscar nombre, telefono o correo..." value={search} onChange={e=>{setSearch(e.target.value);setPage(1)}}/>
+ <div className="flex flex-wrap items-center gap-3"><label className="text-sm font-medium">Cumpleaños <select className="ml-2 border border-gray-300 rounded-lg px-3 py-2 bg-white" value={filtroCumple} onChange={e=>{setFiltroCumple(e.target.value);setPage(1)}}><option value="todos">Todos los clientes</option><option value="hoy">Cumpleaños de hoy</option><option value="7">Próximos 7 días</option><option value="30">Próximos 30 días</option><option value="mes">Por mes</option><option value="sin">Sin cumpleaños registrado</option></select></label>{filtroCumple==='mes'&&<select aria-label="Mes de cumpleaños" className="border border-gray-300 rounded-lg px-3 py-2 bg-white" value={mesCumple} onChange={e=>{setMesCumple(Number(e.target.value));setPage(1)}}>{meses.map((m,i)=><option key={m} value={i+1}>{m}</option>)}</select>}{filtroCumple!=='todos'&&<button className="text-blue-700 underline text-sm" onClick={()=>{setFiltroCumple('todos');setPage(1)}}>Quitar filtro</button>}</div>
+ <p className="text-sm text-gray-500">{total} {filtroCumple==='todos'?'clientes registrados':'clientes encontrados'} {loading?' · Cargando...':''}</p>{cargandoHistorial!==null&&<p role="status" className="text-indigo-700 text-sm">Cargando historial de citas...</p>}{error&&<p className="bg-red-50 text-red-700 p-3 rounded">{error}</p>}
+ <div className="overflow-x-auto bg-white rounded-xl shadow"><table className="w-full text-sm"><thead className="bg-gray-50 text-left"><tr>{['Cliente','Telefono','Correo','Cumpleanos','Citas','Ultima cita','Acciones'].map(x=><th key={x} className="p-3">{x}</th>)}</tr></thead><tbody>{lista.map(c=><tr key={c.id} className="border-t border-gray-200 hover:bg-blue-50 cursor-pointer" tabIndex={0} onClick={()=>{if(!historialRef.current)abrir(c)}} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==="Enter"||e.key===" ")){e.preventDefault();if(!historialRef.current)abrir(c)}}}><td className="p-3 font-medium">{c.nombre}</td><td className="p-3">{c.telefono||'-'}</td><td className="p-3">{c.email||'-'}</td><td className="p-3">{c.cumpleanos_dia===hoy.getDate()&&c.cumpleanos_mes===hoy.getMonth()+1&&<span className="mr-2 inline-block bg-green-100 text-green-800 rounded px-2 py-1 text-xs font-semibold">Hoy</span>}{c.cumpleanos_dia&&c.cumpleanos_mes?c.cumpleanos_dia+' de '+meses[c.cumpleanos_mes-1]:'Sin registrar'}</td><td className="p-3">{c.total_citas}</td><td className="p-3">{c.ultima_cita||'-'}</td><td className="p-3 whitespace-nowrap"><button type="button" title="Historial de citas" aria-label={"Historial de "+c.nombre} disabled={cargandoHistorial!==null} className="text-indigo-700 p-2 rounded hover:bg-indigo-100 disabled:opacity-50" onClick={e=>{e.stopPropagation();verHistorial(c)}}>{cargandoHistorial===c.id?<span className="inline-block w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"/>:<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/><path d="M12 7v5l3 2"/></svg>}</button></td></tr>)}</tbody></table>{!loading&&!lista.length&&<p className="p-8 text-center text-gray-500">No hay clientes</p>}</div>
+ <div className="flex gap-3 items-center"><button disabled={page<=1||loading} className="border rounded px-3 py-1 disabled:opacity-40" onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Pagina {page} de {Math.max(1,Math.ceil(total/50))}</span><button disabled={page*50>=total||loading} className="border rounded px-3 py-1 disabled:opacity-40" onClick={()=>setPage(p=>p+1)}>Siguiente</button></div>
+ {modal&&<div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"><form onSubmit={guardar} className="bg-white rounded-xl p-6 w-full max-w-lg space-y-3 max-h-[90vh] overflow-auto"><h2 className="text-xl font-bold">{edit===null?'Nuevo cliente':'Editar cliente'}</h2>{([['first_name','Nombres'],['last_name','Apellidos'],['telefono','Telefono / WhatsApp'],['email','Correo electronico']] as const).map(([k,label])=><label key={k} className="block text-sm">{label}<input className={input} required={k==='first_name'||k==='telefono'} type={k==='email'?'email':k==='telefono'?'tel':'text'} value={form[k]} onChange={e=>setForm({...form,[k]:e.target.value})}/></label>)}<label className="block text-sm">Fecha de nacimiento (opcional)<input type="date" className={input} value={form.fecha_nacimiento} onChange={e=>setForm({...form,fecha_nacimiento:e.target.value,cumpleanos_dia:'',cumpleanos_mes:''})}/></label>{!form.fecha_nacimiento&&<div className="grid grid-cols-2 gap-2"><label className="text-sm">Dia de cumpleanos<input className={input} type="number" min="1" max="31" value={form.cumpleanos_dia} onChange={e=>setForm({...form,cumpleanos_dia:e.target.value})}/></label><label className="text-sm">Mes<select className={input} value={form.cumpleanos_mes} onChange={e=>setForm({...form,cumpleanos_mes:e.target.value})}><option value="">Sin registrar</option>{meses.map((m,i)=><option key={m} value={i+1}>{m}</option>)}</select></label></div>}{formError&&<p className="text-red-700 text-sm">{formError}</p>}<div className="flex justify-end gap-3"><button type="button" disabled={saving} onClick={()=>setModal(false)}>Cancelar</button><button disabled={saving} className="bg-blue-600 text-white px-4 py-2 rounded disabled:opacity-50">{saving?'Guardando...':'Guardar'}</button></div></form></div>}
+ {importar&&<ImportarClientesModal onClose={()=>setImportar(false)} onImportado={()=>setRefresh(x=>x+1)}/>} {historial&&<ClienteHistorialModal cliente={historial} isOpen onClose={()=>setHistorial(null)} onCitaClick={c=>{setHistorial(null);setCita(c)}}/>}{cita&&<CitaDetailAdminModal cita={cita} isOpen onClose={()=>setCita(null)} onCitaUpdated={()=>setRefresh(x=>x+1)}/>}</div>
 }
