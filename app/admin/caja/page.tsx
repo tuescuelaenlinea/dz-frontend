@@ -1,5 +1,6 @@
 // app/admin/caja/page.tsx
 'use client';
+import { enviarVale, recuperarValePendiente, type ValeOperacion } from '@/lib/valeOperacion';
 
 import { getFechaColombia, getHoraColombia, getFechaHoraColombia, formatFechaColombia, parseFechaColombia } from '@/lib/dateUtils';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -717,6 +718,8 @@ const [validacionSaldo, setValidacionSaldo] = useState<{
   excedido: boolean;  // ← ← ← ASEGURAR QUE ESTÉ DEFINIDO
 } | null>(null);
   const [loadingVale, setLoadingVale] = useState(false);
+  const creandoValeRef = useRef(false);
+  const operacionValeRef = useRef<ValeOperacion | null>(null);
   
   // ← ← ← AGREGAR ESTA FUNCIÓN EN CajaPage ← ← ←
   const handleEditarRecibo = (recibo: any) => {
@@ -2143,6 +2146,24 @@ if (sessionId) {
 
   // ← ← ← NUEVA FUNCIÓN: Crear nuevo vale ← ← ←
   const handleCrearVale = async () => {
+    if (creandoValeRef.current) return;
+    try {
+      const pendiente = recuperarValePendiente(`${apiUrl}/caja/vales/`, { Authorization: `Bearer ${token}` }, false);
+      if (pendiente) {
+        operacionValeRef.current = pendiente.operacion;
+        const d = pendiente.formulario;
+        const actual = nuevoVale;
+        if (String(actual.profesional) !== d.profesional || Number(actual.monto) !== Number(d.monto) || String(actual.session_caja) !== d.session_caja || actual.metodo_pago !== d.metodo_pago || (actual.notas || '') !== d.notas || Boolean(actual.notificar_whatsapp) !== d.notificar_whatsapp) {
+          if (confirm('Vale pendiente de confirmar. Profesional #' + d.profesional + ', valor $' + d.monto + ', medio ' + d.metodo_pago + ', notas: ' + d.notas + '. ¿Recuperar los datos originales?')) {
+            setNuevoVale(prev => ({ ...prev, ...d }));
+          }
+          return;
+        }
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'No se pudo recuperar la operacion pendiente.');
+      return;
+    }
     // Validaciones básicas
     if (!nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja) {
       alert('⚠️ Completa todos los campos obligatorios');
@@ -2155,8 +2176,11 @@ if (sessionId) {
       return;
     }
     
+    creandoValeRef.current = true;
+    setLoadingVale(true);
+    try {
     // Validar saldo disponible
-    const validacion = await validarSaldoProfesional(nuevoVale.profesional, montoNum);
+    const validacion = operacionValeRef.current ? { valido: true } : await validarSaldoProfesional(nuevoVale.profesional, montoNum);
     
 
       // ← ← ← AGREGAR: Validar que la respuesta exista ← ← ←
@@ -2167,9 +2191,6 @@ if (sessionId) {
       }
 
     
-    setLoadingVale(true);
-    
-    try {
       const payload = {
         profesional: parseInt(nuevoVale.profesional),
         monto: montoNum,
@@ -2180,24 +2201,10 @@ if (sessionId) {
         notificacion_whatsapp_enviada: nuevoVale.notificar_whatsapp
       };
       
-      const res = await fetch(`${apiUrl}/caja/vales/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-      
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
-      }
-      
-      const valeCreado = await res.json();
+      const { vale: valeCreado, nuevo: valeNuevo } = await enviarVale(operacionValeRef, `${apiUrl}/caja/vales/`, { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, payload);
       
       // ← ← ← ENVIAR NOTIFICACIÓN WHATSAPP SI SE SOLICITÓ ← ← ←
-      if (nuevoVale.notificar_whatsapp) {
+      if (valeNuevo && nuevoVale.notificar_whatsapp) {
         try {
           await fetch(`${apiUrl}/caja/vales/${valeCreado.id}/notificar/`, {
             method: 'POST',
@@ -2219,10 +2226,6 @@ if (sessionId) {
       }));
 
       // Recargar recibos para mostrar el recibo de salida creado automáticamente
-if (sessionActiva?.id) {
-    await cargarRecibosRecientes(sessionActiva.id, true, Date.now());    
-    await cargarResumenSesion(sessionActiva.id);
-}
       setModalNuevoValeOpen(false);
       setNuevoVale({ 
         profesional: '', 
@@ -2234,17 +2237,46 @@ if (sessionActiva?.id) {
       });
       setValidacionSaldo(null);
       cargarVales(); // Recargar lista
+      try {
+        if (sessionActiva?.id) {
+          await cargarRecibosRecientes(sessionActiva.id, true, Date.now());
+          await cargarResumenSesion(sessionActiva.id);
+        }
+      } catch (err) {
+        console.warn('Vale registrado; no se pudo actualizar la caja', err);
+        alert('Vale registrado correctamente. Actualiza la pantalla para consultar el saldo.');
+      }
+
       
     } catch (err: any) {
       console.error('❌ Error creando vale:', err);
       alert(`❌ Error: ${err.message}`);
     } finally {
+      creandoValeRef.current = false;
       setLoadingVale(false);
     }
   };
 
   // ← ← ← NUEVA FUNCIÓN: Crear vale de nómina / costos fijos (sin límite del 50%) ← ← ←
 const handleCrearValeNomina = async () => {
+  if (creandoValeRef.current) return;
+    try {
+      const pendiente = recuperarValePendiente(`${apiUrl}/caja/vales/`, { Authorization: `Bearer ${token}` }, true);
+      if (pendiente) {
+        operacionValeRef.current = pendiente.operacion;
+        const d = pendiente.formulario;
+        const actual = nuevoValeNomina;
+        if (String(actual.profesional) !== d.profesional || Number(actual.monto) !== Number(d.monto) || String(actual.session_caja) !== d.session_caja || actual.metodo_pago !== d.metodo_pago || (actual.notas || '') !== d.notas) {
+          if (confirm('Vale pendiente de confirmar. Profesional #' + d.profesional + ', valor $' + d.monto + ', medio ' + d.metodo_pago + ', notas: ' + d.notas + '. ¿Recuperar los datos originales?')) {
+            setNuevoValeNomina(prev => ({ ...prev, ...d }));
+          }
+          return;
+        }
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'No se pudo recuperar la operacion pendiente.');
+      return;
+    }
   if (!nuevoValeNomina.profesional || !nuevoValeNomina.monto || !nuevoValeNomina.session_caja || !nuevoValeNomina.metodo_pago) {
     alert('⚠️ Completa todos los campos obligatorios, incluyendo el método de pago.');
     return;
@@ -2255,6 +2287,7 @@ const handleCrearValeNomina = async () => {
     return;
   }
   
+  creandoValeRef.current = true;
   setLoadingValeNomina(true);
   try {
     const payload = {
@@ -2267,21 +2300,7 @@ const handleCrearValeNomina = async () => {
       notificacion_whatsapp_enviada: false,
       es_nomina: true, // ← ← ← CLAVE: Le dice al backend que salte las validaciones del 50%
     };
-    const res = await fetch(`${apiUrl}/caja/vales/`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-      },
-      body: JSON.stringify(payload)
-    });
-    
-    if (!res.ok) {
-      const error = await res.json();
-      throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
-    }
-    
-    const valeCreado = await res.json();
+    const { vale: valeCreado, nuevo: valeNuevo } = await enviarVale(operacionValeRef, `${apiUrl}/caja/vales/`, { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, payload);
     /* Confirmacion exitosa omitida */;
     
     // Resetear estado
@@ -2294,16 +2313,21 @@ const handleCrearValeNomina = async () => {
       notas: ''
     });
     
-    // Recargar datos de caja (el backend ya crea automáticamente el Recibo y el Pago)
-    if (sessionActiva?.id) {
-      await cargarRecibosRecientes(sessionActiva.id, true, Date.now());
-      await cargarResumenSesion(sessionActiva.id);
+    try {
+      if (sessionActiva?.id) {
+        await cargarRecibosRecientes(sessionActiva.id, true, Date.now());
+        await cargarResumenSesion(sessionActiva.id);
+      }
+    } catch (err) {
+      console.warn('Vale registrado; no se pudo actualizar la caja', err);
+      alert('Vale registrado correctamente. Actualiza la pantalla para consultar el saldo.');
     }
     cargarVales();
   } catch (err: any) {
     console.error('❌ Error creando vale de nómina:', err);
     alert(`❌ Error: ${err.message}`);
   } finally {
+    creandoValeRef.current = false;
     setLoadingValeNomina(false);
   }
 };

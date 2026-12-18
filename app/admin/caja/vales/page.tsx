@@ -1,10 +1,11 @@
 
 // app/admin/caja/vales/page.tsx
 'use client';
+import { enviarVale, recuperarValePendiente, type ValeOperacion } from '@/lib/valeOperacion';
 import { formatFechaColombia } from "@/lib/dateUtils";
 import { getProfesionalesNominaActual } from '@/lib/api/costosFijos';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 
 // ← ← ← INTERFACES ← ← ←
@@ -201,7 +202,28 @@ export default function ValesPage() {
   }, [nuevoVale.profesional, nuevoVale.monto]);
 
   // ← ← ← CREAR NUEVO VALE ← ← ←
+  const [guardandoVale, setGuardandoVale] = useState(false);
+  const creandoValeRef = useRef(false);
+  const operacionValeRef = useRef<ValeOperacion | null>(null);
   const handleCrearVale = async () => {
+    if (creandoValeRef.current) return;
+    try {
+      const pendiente = recuperarValePendiente(`${apiUrl}/caja/vales/`, { Authorization: `Bearer ${token}` }, false);
+      if (pendiente) {
+        operacionValeRef.current = pendiente.operacion;
+        const d = pendiente.formulario;
+        const actual = nuevoVale;
+        if (String(actual.profesional) !== d.profesional || Number(actual.monto) !== Number(d.monto) || String(actual.session_caja) !== d.session_caja || actual.metodo_pago !== d.metodo_pago || (actual.notas || '') !== d.notas || Boolean(actual.notificar_whatsapp) !== d.notificar_whatsapp) {
+          if (confirm('Vale pendiente de confirmar. Profesional #' + d.profesional + ', valor $' + d.monto + ', medio ' + d.metodo_pago + ', notas: ' + d.notas + '. ¿Recuperar los datos originales?')) {
+            setNuevoVale(prev => ({ ...prev, ...d }));
+          }
+          return;
+        }
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'No se pudo recuperar la operacion pendiente.');
+      return;
+    }
     if (!Number.isFinite(Number(nuevoVale.monto)) || Number(nuevoVale.monto) <= 0) { alert('Ingresa un monto mayor a 0'); return; }
     // Validaciones básicas
     if (!nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja) {
@@ -210,6 +232,8 @@ export default function ValesPage() {
     }
 
     
+    creandoValeRef.current = true;
+    setGuardandoVale(true);
     try {
       const payload = {
         profesional: parseInt(nuevoVale.profesional),
@@ -221,24 +245,10 @@ export default function ValesPage() {
         notificacion_whatsapp_enviada: nuevoVale.notificar_whatsapp
       };
       
-      const res = await fetch(`${apiUrl}/caja/vales/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-      
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
-      }
-      
-      const valeCreado = await res.json();
+      const { vale: valeCreado, nuevo: valeNuevo } = await enviarVale(operacionValeRef, `${apiUrl}/caja/vales/`, { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, payload);
       
       // ← ← ← ENVIAR NOTIFICACIÓN WHATSAPP SI SE SOLICITÓ ← ← ←
-      if (nuevoVale.notificar_whatsapp) {
+      if (valeNuevo && nuevoVale.notificar_whatsapp) {
         try {
           await fetch(`${apiUrl}/caja/vales/${valeCreado.id}/notificar/`, {
             method: 'POST',
@@ -261,6 +271,9 @@ export default function ValesPage() {
     } catch (err: any) {
       console.error('❌ Error creando vale:', err);
       alert(`❌ Error: ${err.message}`);
+    } finally {
+      creandoValeRef.current = false;
+      setGuardandoVale(false);
     }
   };
 
@@ -759,7 +772,7 @@ export default function ValesPage() {
               </button>
               <button
                 onClick={handleCrearVale}
-                disabled={!nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja}
+                disabled={guardandoVale || !nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja}
                 className="flex-1 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 ✅ Crear Vale
