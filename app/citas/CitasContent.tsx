@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
@@ -89,11 +89,27 @@ export default function CitasContent() {
     const savedPhone = typeof window !== 'undefined' ? localStorage.getItem('dz_last_phone') : null;
     return {
       cliente_nombre: user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : '',
-      cliente_telefono: savedPhone || user?.username || '',
+      cliente_telefono: user ? (user.telefono || '') : (savedPhone || ''),
       cliente_email: user?.email || '',
       notas_cliente: '',
     };
   });
+
+  const contactoEditadoRef = useRef(false);
+  const telefonoPerfilRef = useRef('');
+  useEffect(() => {
+    if (!isAuthenticated || !user || !token) return;
+    let vigente = true;
+    telefonoPerfilRef.current = user.telefono || '';
+    const aplicar = (telefono: string) => {
+      if (!vigente) return;
+      telefonoPerfilRef.current = telefono;
+      if (!contactoEditadoRef.current) setClientData(prev => ({ ...prev, cliente_nombre: [user.first_name, user.last_name].filter(Boolean).join(' '), cliente_email: user.email || '', cliente_telefono: telefono }));
+    };
+    aplicar(user.telefono || '');
+    fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8080/api'}/user/me/`, { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Error cargando perfil'); return r.json(); }).then(p => { const telefono = p.perfil?.telefono ?? p.telefono; if (typeof telefono === 'string') aplicar(telefono); }).catch(err => console.warn('No se pudo actualizar el telefono del perfil', err));
+    return () => { vigente = false; };
+  }, [isAuthenticated, user, token]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -358,6 +374,7 @@ export default function CitasContent() {
   };
 
   const handleClientChange = (field: string, value: string) => {
+    if (field === 'cliente_telefono') contactoEditadoRef.current = true;
     setClientData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -632,12 +649,13 @@ export default function CitasContent() {
   };
 
   const handleNewBooking = () => {
+    contactoEditadoRef.current = false;
     setCurrentStep(1);
     setItemsReserva([]);
     setItemActual({ precio: 0 });
     setClientData({
       cliente_nombre: user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : '',
-      cliente_telefono: user?.username || '',
+      cliente_telefono: telefonoPerfilRef.current || user?.telefono || '',
       cliente_email: user?.email || '',
       notas_cliente: '',
     });
