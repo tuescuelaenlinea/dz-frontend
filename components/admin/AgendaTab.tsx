@@ -1,5 +1,6 @@
 // components/admin/AgendaTab.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
@@ -194,6 +195,7 @@ export default function AgendaTab({ apiUrl, token }: AgendaTabProps) {
             </div>
 
             {/* Input de fecha */}
+            <BotonInstrucciones documentoId="agenda" />
             <input
               type="date"
               value={fechaSeleccionada}

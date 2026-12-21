@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 // components/admin/MiAgendaTab.tsx
 import { useState, useEffect } from 'react';
 import EditCitaModal from './EditCitaModal';
@@ -823,6 +824,8 @@ useEffect(() => {
             }
           </p>
         </div>
+
+        <BotonInstrucciones documentoId="agenda" seccion="AGE-09" />
 
         {/* Botón horario semanal */}
         <button
