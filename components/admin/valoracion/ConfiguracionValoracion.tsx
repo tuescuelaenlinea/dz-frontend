@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { useState, useEffect } from 'react';
 import { ValoracionConfig, ValoracionSeccion, TipoSeccion } from '@/types/valoracion';
@@ -139,7 +140,7 @@ export default function ConfiguracionValoracion({ config, onSave, saving }: Prop
       {/* Header con tabs */}
       <div className="bg-white rounded-lg shadow p-4">
         <div className="flex items-center justify-between">
-          <div className="flex gap-4">
+          <div className="flex gap-4 items-center flex-wrap"><BotonInstrucciones documentoId="valoraciones" />
             <button
               onClick={() => setActiveTab('editor')}
               className={`px-4 py-2 rounded-lg font-medium ${
@@ -249,7 +250,7 @@ export default function ConfiguracionValoracion({ config, onSave, saving }: Prop
       {modalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
           <div className="bg-white rounded-xl p-6 max-w-2xl w-full mx-4">
-            <h2 className="text-2xl font-bold mb-4">Seleccionar Tipo de Sección</h2>
+            <div className="flex items-center gap-2 flex-wrap"><h2 className="text-2xl font-bold mb-4">Seleccionar Tipo de Sección</h2><BotonInstrucciones documentoId="valoraciones" seccion="VLR-02" /></div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <button
                 onClick={() => agregarSeccion('foto_opciones')}
