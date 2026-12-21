@@ -1,10 +1,11 @@
 
 // app/admin/caja/vales/page.tsx
 'use client';
+import { enviarVale, recuperarValePendiente, type ValeOperacion } from '@/lib/valeOperacion';
 import { formatFechaColombia } from "@/lib/dateUtils";
 import { getProfesionalesNominaActual } from '@/lib/api/costosFijos';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 
 // ← ← ← INTERFACES ← ← ←
@@ -201,18 +202,38 @@ export default function ValesPage() {
   }, [nuevoVale.profesional, nuevoVale.monto]);
 
   // ← ← ← CREAR NUEVO VALE ← ← ←
+  const [guardandoVale, setGuardandoVale] = useState(false);
+  const creandoValeRef = useRef(false);
+  const operacionValeRef = useRef<ValeOperacion | null>(null);
   const handleCrearVale = async () => {
+    if (creandoValeRef.current) return;
+    try {
+      const pendiente = recuperarValePendiente(`${apiUrl}/caja/vales/`, { Authorization: `Bearer ${token}` }, false);
+      if (pendiente) {
+        operacionValeRef.current = pendiente.operacion;
+        const d = pendiente.formulario;
+        const actual = nuevoVale;
+        if (String(actual.profesional) !== d.profesional || Number(actual.monto) !== Number(d.monto) || String(actual.session_caja) !== d.session_caja || actual.metodo_pago !== d.metodo_pago || (actual.notas || '') !== d.notas || Boolean(actual.notificar_whatsapp) !== d.notificar_whatsapp) {
+          if (confirm('Vale pendiente de confirmar. Profesional #' + d.profesional + ', valor $' + d.monto + ', medio ' + d.metodo_pago + ', notas: ' + d.notas + '. ¿Recuperar los datos originales?')) {
+            setNuevoVale(prev => ({ ...prev, ...d }));
+          }
+          return;
+        }
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'No se pudo recuperar la operacion pendiente.');
+      return;
+    }
+    if (!Number.isFinite(Number(nuevoVale.monto)) || Number(nuevoVale.monto) <= 0) { alert('Ingresa un monto mayor a 0'); return; }
     // Validaciones básicas
     if (!nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja) {
       alert('⚠️ Completa todos los campos obligatorios');
       return;
     }
+
     
-    if (validacionSaldo?.excedido) {
-      alert(`⚠️ El monto excede el saldo disponible ($${validacionSaldo.disponible.toLocaleString()})`);
-      return;
-    }
-    
+    creandoValeRef.current = true;
+    setGuardandoVale(true);
     try {
       const payload = {
         profesional: parseInt(nuevoVale.profesional),
@@ -224,24 +245,10 @@ export default function ValesPage() {
         notificacion_whatsapp_enviada: nuevoVale.notificar_whatsapp
       };
       
-      const res = await fetch(`${apiUrl}/caja/vales/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-      
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
-      }
-      
-      const valeCreado = await res.json();
+      const { vale: valeCreado, nuevo: valeNuevo } = await enviarVale(operacionValeRef, `${apiUrl}/caja/vales/`, { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, payload);
       
       // ← ← ← ENVIAR NOTIFICACIÓN WHATSAPP SI SE SOLICITÓ ← ← ←
-      if (nuevoVale.notificar_whatsapp) {
+      if (valeNuevo && nuevoVale.notificar_whatsapp) {
         try {
           await fetch(`${apiUrl}/caja/vales/${valeCreado.id}/notificar/`, {
             method: 'POST',
@@ -264,6 +271,9 @@ export default function ValesPage() {
     } catch (err: any) {
       console.error('❌ Error creando vale:', err);
       alert(`❌ Error: ${err.message}`);
+    } finally {
+      creandoValeRef.current = false;
+      setGuardandoVale(false);
     }
   };
 
@@ -652,18 +662,19 @@ export default function ValesPage() {
                     placeholder="0"
                   />
                 </div>
+                {Number(nuevoVale.monto) > 500000 && (<p className="mt-2 text-xs text-yellow-400">El vale supera la referencia de $500.000. Puedes continuar.</p>)}
                 
                 {/* ← ← ← VALIDACIÓN DE SALDO ← ← ← */}
                 {validacionSaldo && (
                   <div className={`mt-2 text-xs p-2 rounded ${
-                    validacionSaldo.excedido 
-                      ? 'bg-red-900/30 text-red-400 border border-red-700' 
+                    validacionSaldo.excedido
+                      ? 'bg-yellow-900/30 text-yellow-400 border border-yellow-700'
                       : 'bg-green-900/30 text-green-400 border border-green-700'
                   }`}>
-                    <p>💡 Límite: 50% del saldo ganado del mes</p>
+                    <p>💡 Referencia: 50% del saldo ganado del mes</p>
                     <p>Disponible: {formatMoney(validacionSaldo.disponible)}</p>
                     {validacionSaldo.excedido && (
-                      <p className="font-semibold mt-1">⚠️ Monto excede el límite</p>
+                      <p className="font-semibold mt-1">⚠️ Monto supera el límite recomendado. Puedes continuar.</p>
                     )}
                   </div>
                 )}
@@ -761,7 +772,7 @@ export default function ValesPage() {
               </button>
               <button
                 onClick={handleCrearVale}
-                disabled={!nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja || validacionSaldo?.excedido}
+                disabled={guardandoVale || !nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja}
                 className="flex-1 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 ✅ Crear Vale

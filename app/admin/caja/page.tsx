@@ -1,6 +1,7 @@
 // app/admin/caja/page.tsx
 'use client';
 import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
+import { enviarVale, recuperarValePendiente, type ValeOperacion } from '@/lib/valeOperacion';
 
 import { getFechaColombia, getHoraColombia, getFechaHoraColombia, formatFechaColombia, parseFechaColombia } from '@/lib/dateUtils';
 import { useState, useEffect, useRef, useCallback } from 'react';
@@ -718,6 +719,8 @@ const [validacionSaldo, setValidacionSaldo] = useState<{
   excedido: boolean;  // ← ← ← ASEGURAR QUE ESTÉ DEFINIDO
 } | null>(null);
   const [loadingVale, setLoadingVale] = useState(false);
+  const creandoValeRef = useRef(false);
+  const operacionValeRef = useRef<ValeOperacion | null>(null);
   
   // ← ← ← AGREGAR ESTA FUNCIÓN EN CajaPage ← ← ←
   const handleEditarRecibo = (recibo: any) => {
@@ -1664,7 +1667,7 @@ const handleAbrirModalComisiones = () => {
       }
       
       // 3. Preparar payload para método manual
-      const payload: any = {};
+      const payload: any = { session_caja_id: sessionActiva?.id };
       if (recibo.propina_metodo_distribucion === 'manual' && recibo.propina_total > 0) {
         payload.distribucion = calcularDistribucionManualCaja(
           recibo.items, 
@@ -2144,6 +2147,24 @@ if (sessionId) {
 
   // ← ← ← NUEVA FUNCIÓN: Crear nuevo vale ← ← ←
   const handleCrearVale = async () => {
+    if (creandoValeRef.current) return;
+    try {
+      const pendiente = recuperarValePendiente(`${apiUrl}/caja/vales/`, { Authorization: `Bearer ${token}` }, false);
+      if (pendiente) {
+        operacionValeRef.current = pendiente.operacion;
+        const d = pendiente.formulario;
+        const actual = nuevoVale;
+        if (String(actual.profesional) !== d.profesional || Number(actual.monto) !== Number(d.monto) || String(actual.session_caja) !== d.session_caja || actual.metodo_pago !== d.metodo_pago || (actual.notas || '') !== d.notas || Boolean(actual.notificar_whatsapp) !== d.notificar_whatsapp) {
+          if (confirm('Vale pendiente de confirmar. Profesional #' + d.profesional + ', valor $' + d.monto + ', medio ' + d.metodo_pago + ', notas: ' + d.notas + '. ¿Recuperar los datos originales?')) {
+            setNuevoVale(prev => ({ ...prev, ...d }));
+          }
+          return;
+        }
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'No se pudo recuperar la operacion pendiente.');
+      return;
+    }
     // Validaciones básicas
     if (!nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja) {
       alert('⚠️ Completa todos los campos obligatorios');
@@ -2156,8 +2177,11 @@ if (sessionId) {
       return;
     }
     
+    creandoValeRef.current = true;
+    setLoadingVale(true);
+    try {
     // Validar saldo disponible
-    const validacion = await validarSaldoProfesional(nuevoVale.profesional, montoNum);
+    const validacion = operacionValeRef.current ? { valido: true } : await validarSaldoProfesional(nuevoVale.profesional, montoNum);
     
 
       // ← ← ← AGREGAR: Validar que la respuesta exista ← ← ←
@@ -2167,14 +2191,7 @@ if (sessionId) {
         return;
       }
 
-      if (validacion.excedido) {
-        alert(`⚠️ El monto excede el saldo disponible ($${validacion.disponible?.toLocaleString('es-CO') || 'N/A'})`);
-        return;
-      }
     
-    setLoadingVale(true);
-    
-    try {
       const payload = {
         profesional: parseInt(nuevoVale.profesional),
         monto: montoNum,
@@ -2185,24 +2202,10 @@ if (sessionId) {
         notificacion_whatsapp_enviada: nuevoVale.notificar_whatsapp
       };
       
-      const res = await fetch(`${apiUrl}/caja/vales/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-      
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
-      }
-      
-      const valeCreado = await res.json();
+      const { vale: valeCreado, nuevo: valeNuevo } = await enviarVale(operacionValeRef, `${apiUrl}/caja/vales/`, { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, payload);
       
       // ← ← ← ENVIAR NOTIFICACIÓN WHATSAPP SI SE SOLICITÓ ← ← ←
-      if (nuevoVale.notificar_whatsapp) {
+      if (valeNuevo && nuevoVale.notificar_whatsapp) {
         try {
           await fetch(`${apiUrl}/caja/vales/${valeCreado.id}/notificar/`, {
             method: 'POST',
@@ -2224,10 +2227,6 @@ if (sessionId) {
       }));
 
       // Recargar recibos para mostrar el recibo de salida creado automáticamente
-if (sessionActiva?.id) {
-    await cargarRecibosRecientes(sessionActiva.id, true, Date.now());    
-    await cargarResumenSesion(sessionActiva.id);
-}
       setModalNuevoValeOpen(false);
       setNuevoVale({ 
         profesional: '', 
@@ -2239,17 +2238,46 @@ if (sessionActiva?.id) {
       });
       setValidacionSaldo(null);
       cargarVales(); // Recargar lista
+      try {
+        if (sessionActiva?.id) {
+          await cargarRecibosRecientes(sessionActiva.id, true, Date.now());
+          await cargarResumenSesion(sessionActiva.id);
+        }
+      } catch (err) {
+        console.warn('Vale registrado; no se pudo actualizar la caja', err);
+        alert('Vale registrado correctamente. Actualiza la pantalla para consultar el saldo.');
+      }
+
       
     } catch (err: any) {
       console.error('❌ Error creando vale:', err);
       alert(`❌ Error: ${err.message}`);
     } finally {
+      creandoValeRef.current = false;
       setLoadingVale(false);
     }
   };
 
   // ← ← ← NUEVA FUNCIÓN: Crear vale de nómina / costos fijos (sin límite del 50%) ← ← ←
 const handleCrearValeNomina = async () => {
+  if (creandoValeRef.current) return;
+    try {
+      const pendiente = recuperarValePendiente(`${apiUrl}/caja/vales/`, { Authorization: `Bearer ${token}` }, true);
+      if (pendiente) {
+        operacionValeRef.current = pendiente.operacion;
+        const d = pendiente.formulario;
+        const actual = nuevoValeNomina;
+        if (String(actual.profesional) !== d.profesional || Number(actual.monto) !== Number(d.monto) || String(actual.session_caja) !== d.session_caja || actual.metodo_pago !== d.metodo_pago || (actual.notas || '') !== d.notas) {
+          if (confirm('Vale pendiente de confirmar. Profesional #' + d.profesional + ', valor $' + d.monto + ', medio ' + d.metodo_pago + ', notas: ' + d.notas + '. ¿Recuperar los datos originales?')) {
+            setNuevoValeNomina(prev => ({ ...prev, ...d }));
+          }
+          return;
+        }
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'No se pudo recuperar la operacion pendiente.');
+      return;
+    }
   if (!nuevoValeNomina.profesional || !nuevoValeNomina.monto || !nuevoValeNomina.session_caja || !nuevoValeNomina.metodo_pago) {
     alert('⚠️ Completa todos los campos obligatorios, incluyendo el método de pago.');
     return;
@@ -2260,6 +2288,7 @@ const handleCrearValeNomina = async () => {
     return;
   }
   
+  creandoValeRef.current = true;
   setLoadingValeNomina(true);
   try {
     const payload = {
@@ -2272,21 +2301,7 @@ const handleCrearValeNomina = async () => {
       notificacion_whatsapp_enviada: false,
       es_nomina: true, // ← ← ← CLAVE: Le dice al backend que salte las validaciones del 50%
     };
-    const res = await fetch(`${apiUrl}/caja/vales/`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-      },
-      body: JSON.stringify(payload)
-    });
-    
-    if (!res.ok) {
-      const error = await res.json();
-      throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
-    }
-    
-    const valeCreado = await res.json();
+    const { vale: valeCreado, nuevo: valeNuevo } = await enviarVale(operacionValeRef, `${apiUrl}/caja/vales/`, { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, payload);
     /* Confirmacion exitosa omitida */;
     
     // Resetear estado
@@ -2299,16 +2314,21 @@ const handleCrearValeNomina = async () => {
       notas: ''
     });
     
-    // Recargar datos de caja (el backend ya crea automáticamente el Recibo y el Pago)
-    if (sessionActiva?.id) {
-      await cargarRecibosRecientes(sessionActiva.id, true, Date.now());
-      await cargarResumenSesion(sessionActiva.id);
+    try {
+      if (sessionActiva?.id) {
+        await cargarRecibosRecientes(sessionActiva.id, true, Date.now());
+        await cargarResumenSesion(sessionActiva.id);
+      }
+    } catch (err) {
+      console.warn('Vale registrado; no se pudo actualizar la caja', err);
+      alert('Vale registrado correctamente. Actualiza la pantalla para consultar el saldo.');
     }
     cargarVales();
   } catch (err: any) {
     console.error('❌ Error creando vale de nómina:', err);
     alert(`❌ Error: ${err.message}`);
   } finally {
+    creandoValeRef.current = false;
     setLoadingValeNomina(false);
   }
 };
@@ -2654,7 +2674,7 @@ const handleCerrarCaja = async () => {
           body: JSON.stringify({
             session_caja_id: sessionActiva?.id || null,
             recibos_ids: idsAAsignar,
-            solo_borradores: false
+            solo_borradores: true
           })
         });
         
@@ -2843,7 +2863,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
         👑 Superadmin
         </span>
         )}
-        </h1><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja"  /></div>
+        </h1>
         <p className="text-gray-400 mt-1">
         {esSuperadmin
         ? 'Acceso total a todas las sesiones de caja del sistema'
@@ -2867,6 +2887,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
             </span>
           )}         
           {/* ← ← ← CORREGIDO: Solo mostrar botones de caja si NO hay sesión histórica seleccionada ← ← ← */}
+            <div className="flex items-center text-gray-400 shrink-0"><BotonInstrucciones documentoId="caja" /></div>
             {!sesionSeleccionada && (
             !sessionActiva ? (
             <button
@@ -3732,7 +3753,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
               ? parseFloat(resumen.total_ventas) 
               : parseFloat(sesionActual.total_ventas || '0');
             
-            const totalVentasOtros = Math.max(0, totalVentas - totalEntradasEfectivo);
+            const totalVentasOtros = resumen?.total_ventas_efectivo != null ? Math.max(0, totalVentas - Number(resumen.total_ventas_efectivo)) : null;
             
             const saldoInicial = parseFloat(sesionActual.saldo_inicial || '0');
             const saldoEfectivoEsperado = saldoInicial + totalEntradasEfectivo - totalSalidasEfectivo;
@@ -3800,7 +3821,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
                       {/* 5. Ventas en Otros Métodos */}
                     <div className="flex justify-between">
                       <span className="text-gray-400">💳 Ventas (Otros métodos):</span>
-                      <span className="text-blue-400 font-medium">+{formatMoney(totalVentasOtros)}</span>
+                      <span className="text-blue-400 font-medium">{totalVentasOtros === null ? "—" : `+${formatMoney(totalVentasOtros)}`}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-gray-400">🛍️ Total Ventas:</span>
@@ -4316,15 +4337,16 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
                     placeholder="0"
                   />
                 </div>
+                {Number(nuevoVale.monto) > 500000 && (<p className="mt-2 text-xs text-yellow-400">El vale supera la referencia de $500.000. Puedes continuar.</p>)}
                 
                 {/* ← ← ← VALIDACIÓN DE SALDO ← ← ← */}
                {validacionSaldo && (
                 <div className={`mt-2 text-xs p-2 rounded ${
-                  validacionSaldo.excedido 
-                    ? 'bg-red-900/30 text-red-400 border border-red-700' 
+                  validacionSaldo.excedido
+                    ? 'bg-yellow-900/30 text-yellow-400 border border-yellow-700'
                     : 'bg-green-900/30 text-green-400 border border-green-700'
                 }`}>
-                  <p>💡 Límite: 50% del saldo ganado del mes</p>
+                  <p>💡 Referencia: 50% del saldo ganado del mes</p>
                   
                   {/* ← ← ← CORREGIDO: Verificar null antes de formatMoney ← ← ← */}
                   <p>
@@ -4336,7 +4358,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
                   </p>
                   
                   {validacionSaldo.excedido && (
-                    <p className="font-semibold mt-1">⚠️ Monto excede el límite</p>
+                    <p className="font-semibold mt-1">⚠️ Monto supera el límite recomendado. Puedes continuar.</p>
                   )}
                 </div>
               )}
@@ -4460,7 +4482,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
               </button>
               <button
                 onClick={handleCrearVale}
-                disabled={loadingVale || !nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja || !nuevoVale.metodo_pago || validacionSaldo?.excedido }
+                disabled={loadingVale || !nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja || !nuevoVale.metodo_pago }
                 className="flex-1 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {loadingVale ? (
@@ -4628,7 +4650,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
       🚨
     </div>
     <div className="flex-1">
-      <h3 className="text-lg font-bold text-yellow-400">Citas sin Recibo Detectadas</h3><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-12" /></div>
+      <div className="flex items-center justify-between gap-2"><h3 className="text-lg font-bold text-yellow-400">Citas sin Recibo Detectadas</h3><div className="shrink-0"><BotonInstrucciones documentoId="caja" seccion="CAJA-12" /></div></div>
       <p className="text-sm text-gray-300 mt-1">
         Se encontraron <span className="font-bold text-white">{citasHuerfanas.length}</span> cita(s) en total.
       </p>
@@ -5254,6 +5276,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
                 placeholder="0"
               />
             </div>
+                {Number(nuevoValeNomina.monto) > 500000 && (<p className="mt-2 text-xs text-yellow-400">El vale supera la referencia de $500.000. Puedes continuar.</p>)}
           </div>
 
           {/* Método de Pago (Lista desplegable sencilla, obligatoria, sin default) */}

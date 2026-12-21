@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { getFechaColombia, getHoraColombia, sumarMinutosHora } from '@/lib/dateUtils';
 import { useState, useEffect, useMemo, useRef } from 'react';
@@ -510,14 +511,25 @@ export default function ProfesionalPage() {
     });
   }, [productos, productSearchTerm]);
 
-  const clientesFiltrados = useMemo(() => {
-    if (!clienteSearchTerm.trim()) return clientes;
-    return clientes.filter(c => 
-      c.nombre.toLowerCase().includes(clienteSearchTerm.toLowerCase()) ||
-      c.telefono.includes(clienteSearchTerm) ||
-      c.email.toLowerCase().includes(clienteSearchTerm.toLowerCase())
-    );
-  }, [clientes, clienteSearchTerm]);
+  const [clientesBusqueda, setClientesBusqueda] = useState<Cliente[]>([]);
+  useEffect(() => {
+    const termino = clienteSearchTerm.trim();
+    setClientesBusqueda([]);
+    if (!showClientModal || termino.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${apiUrl}/clientes/registrar/?search=${encodeURIComponent(termino)}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        if (!res.ok) throw new Error('Error consultando clientes');
+        const data = await res.json();
+        if (!controller.signal.aborted) setClientesBusqueda((data.results || []).map((u: any) => ({ id: u.id, nombre: [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username, telefono: u.telefono || '', email: u.email || '', esRegistrado: true, userId: u.id })));
+      } catch (err) {
+        if (!controller.signal.aborted) console.error('Error consultando clientes', err);
+      }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [clienteSearchTerm, showClientModal, apiUrl, token]);
+  const clientesFiltrados = clienteSearchTerm.trim() ? clientesBusqueda : clientes;
 
   const subtotal = useMemo(() => {
     return reciboItems.reduce((sum, item) => sum + item.subtotal, 0);
@@ -675,19 +687,39 @@ export default function ProfesionalPage() {
     setShowRegisterModal(true);
   };
 
-  const handleGuardarNuevoCliente = () => {
-    if (!nuevoClienteData.nombre.trim()) {
-      alert('⚠️ El nombre es requerido');
-      return;
-    }
-    setClienteNombre(nuevoClienteData.nombre);
-    setClienteTelefono(nuevoClienteData.telefono);
-    setClienteEmail(nuevoClienteData.email);
-    setClienteSeleccionadoId(null);
+  const guardandoClienteRef = useRef(false);
+const [guardandoCliente, setGuardandoCliente] = useState(false);
+const handleGuardarNuevoCliente = async () => {
+  if (guardandoClienteRef.current) return;
+  if (!nuevoClienteData.nombre.trim() || !nuevoClienteData.telefono.trim()) {
+    alert('Nombre y teléfono son obligatorios');
+    return;
+  }
+  guardandoClienteRef.current = true;
+  setGuardandoCliente(true);
+  try {
+    const res = await fetch(`${apiUrl}/clientes/registrar/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(nuevoClienteData)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.usuario?.id) throw new Error(data.error || 'No se pudo registrar el cliente');
+    const u = data.usuario;
+    setClienteNombre([u.first_name, u.last_name].filter(Boolean).join(' '));
+    setClienteTelefono(u.telefono || '');
+    setClienteEmail(u.email || '');
+    setClienteSeleccionadoId(u.id);
     setShowRegisterModal(false);
     setShowClientModal(false);
-    alert(`✅ Cliente "${nuevoClienteData.nombre}" agregado`);
-  };
+    alert(data.mensaje || 'Cliente registrado');
+  } catch (err) {
+    alert(err instanceof Error ? err.message : 'Error al registrar cliente');
+  } finally {
+    guardandoClienteRef.current = false;
+    setGuardandoCliente(false);
+  }
+};
 
   const handleOpenProductosModal = (item: ReciboItem) => {
     setItemParaProductos(item);
@@ -1200,9 +1232,9 @@ export default function ProfesionalPage() {
                 
                 {/* Header */}
                 <div className="p-4 border-b border-gray-700 flex-shrink-0">
-                  <h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-2 flex-wrap"><h2 className="text-xl font-bold text-white mb-3 flex items-center gap-2">
                     <span className="text-2xl">📝</span> Nueva Venta
-                  </h2>
+                  </h2><BotonInstrucciones documentoId="citas" seccion="CITAS-05" /></div>
                   <div className="mb-3">
                     <label className="block text-xs font-semibold text-gray-400 mb-1 flex items-center justify-between">
                       <span>👤 Cliente</span>
@@ -1477,17 +1509,17 @@ export default function ProfesionalPage() {
                 <input type="text" value={nuevoClienteData.nombre} onChange={(e) => setNuevoClienteData(prev => ({ ...prev, nombre: e.target.value }))} className="w-full px-3 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-blue-500 focus:outline-none" placeholder="Ej: Juan Pérez" autoFocus />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono *</label>
                 <input type="tel" value={nuevoClienteData.telefono} onChange={(e) => setNuevoClienteData(prev => ({ ...prev, telefono: e.target.value }))} className="w-full px-3 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-blue-500 focus:outline-none" placeholder="Ej: 300 123 4567" />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Email</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Email (opcional)</label>
                 <input type="email" value={nuevoClienteData.email} onChange={(e) => setNuevoClienteData(prev => ({ ...prev, email: e.target.value }))} className="w-full px-3 py-3 bg-gray-900 border border-gray-600 rounded-lg text-white focus:border-blue-500 focus:outline-none" placeholder="Ej: cliente@email.com" />
               </div>
             </div>
             <div className="p-4 border-t border-gray-700 flex gap-3">
               <button onClick={() => setShowRegisterModal(false)} className="flex-1 py-3 bg-gray-700 text-white rounded-lg font-semibold hover:bg-gray-600 transition-colors">Cancelar</button>
-              <button onClick={handleGuardarNuevoCliente} className="flex-1 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors">✅ Agregar</button>
+              <button onClick={handleGuardarNuevoCliente} disabled={guardandoCliente} className="flex-1 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors">✅ Agregar</button>
             </div>
           </div>
         </div>

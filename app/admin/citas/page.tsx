@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import CitaDetailAdminModal from '@/components/admin/CitaDetailAdminModal';
@@ -285,7 +286,7 @@ export default function AdminCitasPage() {
     <div className="p-4 lg:p-8">
       {/* Header */}
       <div className="mb-6">
-        <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">📅 Gestión de Citas</h1>
+        <div className="flex items-center justify-between gap-2 flex-wrap"><h1 className="text-2xl lg:text-3xl font-bold text-gray-900">📅 Gestión de Citas</h1><BotonInstrucciones documentoId="citas" seccion="CITAS-07" /></div>
         <p className="text-gray-600 mt-2">Administra todas las reservas del salón</p>
       </div>
 
@@ -521,7 +522,7 @@ export default function AdminCitasPage() {
             {/* Header */}
             <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-6 py-4 rounded-t-2xl flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-bold">📋 Detalle de Cita</h2>
+                <div className="flex items-center justify-between gap-2 flex-wrap"><h2 className="text-xl font-bold">📋 Detalle de Cita</h2><BotonInstrucciones documentoId="citas" seccion="CITAS-10" /></div>
                 <p className="text-sm opacity-90">Código: {citaSeleccionada.codigo_reserva}</p>
               </div>
               <button

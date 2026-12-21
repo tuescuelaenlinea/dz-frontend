@@ -596,17 +596,10 @@ function ClientLinkModal({ isOpen, onClose, cita, apiUrl, token, onLinked }: Cli
 
     setCreando(true);
     try {
-      const res = await fetch(`${apiUrl}/register/`, {
+      const res = await fetch(`${apiUrl}/clientes/registrar/`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: nuevoCliente.telefono.replace(/\D/g, ''),
-          email: nuevoCliente.email || `${nuevoCliente.telefono.replace(/\D/g, '')}@temp.com`,
-          password: 'TempPass123!',
-          first_name: nuevoCliente.nombre.split(' ')[0],
-          last_name: nuevoCliente.nombre.split(' ').slice(1).join(' ') || '',
-          telefono: nuevoCliente.telefono
-        })
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(nuevoCliente)
       });
 
       if (!res.ok) {
@@ -615,7 +608,8 @@ function ClientLinkModal({ isOpen, onClose, cita, apiUrl, token, onLinked }: Cli
       }
 
       const data = await res.json();
-      onLinked(data.id, nuevoCliente.telefono);
+      if (!data.usuario?.id) throw new Error('Respuesta de registro invalida');
+      onLinked(data.usuario.id, data.usuario.telefono || nuevoCliente.telefono);
     } catch (error: any) {
       console.error('Error creando cliente:', error);
       alert(`Error: ${error.message}`);
@@ -624,13 +618,23 @@ function ClientLinkModal({ isOpen, onClose, cita, apiUrl, token, onLinked }: Cli
     }
   };
 
-  const usuariosFiltrados = usuarios.filter(u => {
-    const nombre = `${u.first_name} ${u.last_name}`.toLowerCase();
-    const username = u.username.toLowerCase();
-    const tel = (u.perfil?.telefono || u.telefono || '').toLowerCase();
-    const search = searchTerm.toLowerCase();
-    return nombre.includes(search) || username.includes(search) || tel.includes(search);
-  });
+  const [resultadosRemotos, setResultadosRemotos] = useState<any[]>([]);
+  useEffect(() => {
+    const termino = searchTerm.trim();
+    setResultadosRemotos([]);
+    if (!(isOpen && step === 'select') || termino.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${apiUrl}/clientes/registrar/?search=${encodeURIComponent(termino)}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        if (!res.ok) throw new Error('Error consultando clientes');
+        const data = await res.json();
+        if (!controller.signal.aborted) setResultadosRemotos(data.results || []);
+      } catch (err) { if (!controller.signal.aborted) console.error(err); }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [searchTerm, isOpen, step, apiUrl, token]);
+  const usuariosFiltrados = searchTerm.trim() ? resultadosRemotos : usuarios;
 
   if (!isOpen) return null;
 

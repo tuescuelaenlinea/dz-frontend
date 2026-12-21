@@ -182,7 +182,7 @@ export default function CajaReciboModal({
   onModalComisionesClose,
   modalProximaCitaConfig = 'solo_registrados',
 }: CajaReciboModalProps) {
-  
+
   // ← Estados principales
   const [tipoRecibo, setTipoRecibo] = useState<'entrada' | 'salida' | 'venta'>('venta');
   const [items, setItems] = useState<ReciboItem[]>([]);
@@ -221,7 +221,7 @@ export default function CajaReciboModal({
 
   const [montoPagar, setMontoPagar] = useState<number>(0);
   const montoPagarEditedRef = useRef(false);
-  
+
   // ← ← ← NUEVOS ESTADOS PARA BÚSQUEDA DE CLIENTES ← ← ←
   const [showClientModal, setShowClientModal] = useState(false);
   const [showRegisterModal, setShowRegisterModal] = useState(false);
@@ -247,20 +247,20 @@ export default function CajaReciboModal({
   const [modoEdicion, setModoEdicion] = useState(false);
   const [reciboEditando, setReciboEditando] = useState<any | null>(null);
   const [reciboId, setReciboId] = useState<number | null>(null);
-  
+
   // ← ← ← NUEVOS ESTADOS PARA MODAL DE PROFESIONAL ← ← ←
   const [showProfessionalModal, setShowProfessionalModal] = useState(false);
   const [itemParaProfesional, setItemParaProfesional] = useState<ReciboItem | null>(null);
 
   // ← Estados para búsqueda de citas sin recibos
   const [showCitasModal, setShowCitasModal] = useState(false);
-  
+
   // ← Estados para búsqueda
   const [searchTerm, setSearchTerm] = useState('');
   const [searchType, setSearchType] = useState<'servicio' | 'producto'>('servicio');
   const [searchResults, setSearchResults] = useState<(Servicio | Producto)[]>([]);
   const [loadingSearch, setLoadingSearch] = useState(false);
-  
+
   const [movimientoDescripcion, setMovimientoDescripcion] = useState('');
   const [movimientoCantidad, setMovimientoCantidad] = useState(1);
   const [movimientoPrecio, setMovimientoPrecio] = useState(0);
@@ -278,15 +278,15 @@ export default function CajaReciboModal({
 
   // ← ← ← NUEVO: Estado para modal de comisiones ← ← ←
   const [showComisionesModal, setShowComisionesModal] = useState(false);
-  
+
   // ← Estados de carga y guardado
   const [loading, setLoading] = useState(false);
   const reciboPublicadoRef = useRef<{ id: number } | null>(null);
   const [estadoRecibo, setEstadoRecibo] = useState<'borrador' | 'publicado'>('borrador');
-  
+
   // ← ← ← NUEVO: Bandera para evitar lógica de cierre duplicada en movimientos operativos ← ← ←
   const [movimientoOperativoRegistrado, setMovimientoOperativoRegistrado] = useState(false);
-  
+
   // ← Datos auxiliares
   const [profesionales, setProfesionales] = useState<Profesional[]>([]);
   const [profesionalesListos, setProfesionalesListos] = useState(false); const [reintentoProfesionales, setReintentoProfesionales] = useState(0);
@@ -369,7 +369,7 @@ console.log(`🧮 [descuentoAliadoCalculado] Subtotal servicios: $${subtotalServ
 
     // Calcular descuento proporcional
     const descuento = (subtotalServicios * infoAliado.porcentaje) / 100;
-    
+
     // Redondear a 2 decimales
     const resultado = Math.round(descuento * 100) / 100;
     console.log(`💰 [descuentoAliadoCalculado] Descuento calculado: $${resultado} (${infoAliado.porcentaje}%)`);
@@ -387,14 +387,14 @@ const total = useMemo(() => {
     (sum, badge) => sum + (Number(badge.montoDescuento) || 0), 0
   );
   const descuentoTotal = descuentoManual + descuentoAliado + descuentoReferidoTotal;
-  
+
   // ✅ CORRECCIÓN: NO restar valesDescontados aquí.
   // Los vales YA fueron descontados del precio del item (subtotal),
   // por lo que restarlos de nuevo causaría un "doble descuento".
   // El badge "Vales descontados del costo fijo" es solo INFORMATIVO.
-  
+
   const totalCalculado = subtotal - descuentoTotal + (tipoRecibo === 'venta' ? propinaTotal : 0);
-  
+
   console.log(
     `🧮 [total] Cálculo:` +
     `\n  Subtotal: $${subtotal}` +
@@ -408,7 +408,7 @@ const total = useMemo(() => {
   return Math.max(0, Math.round(totalCalculado * 100) / 100);
 }, [subtotal, descuento, descuentoAliadoCalculado, propinaTotal, tipoRecibo, badgesReferido]);
 // ↑↑↑ Quitar totalValesDescontados de las dependencias
-    
+
 
 // ← ← ← RESUMEN DE ABONOS (reactivo + detección de exceso de pago) ← ← ←
 const resumenAbonos = useMemo(() => {
@@ -445,15 +445,15 @@ const hayItemsNoSincronizados = useMemo(() => {
     if (!item.id || item.id === null || item.id === undefined) {
       return true; // Si no tiene ID, se considera no sincronizado
     }
-    
+
     const idEsTemporal =
       item.id.startsWith('new-') ||
       item.id.startsWith('cita-') ||
       item.id.startsWith('producto-') ||
       !/^\d+$/.test(String(item.id));
-    
+
     const esNuevoEnEdicion = modoEdicion && item.esNuevo === true;
-    
+
     return idEsTemporal || esNuevoEnEdicion;
   });
 }, [items, modoEdicion]);
@@ -479,7 +479,7 @@ useEffect(() => {
     ⚠️ El total cambió. Verifica que los abonos cubran el 100% para publicar.
   </div>
 )}
-  
+
 
 // ← ← ← NUEVO: Estado para saber si estamos editando o creando un abono
 const [abonoEditandoId, setAbonoEditandoId] = useState<number | null>(null);
@@ -539,12 +539,12 @@ const loadClientes = async () => {
     const usuariosRes = await fetch(`${apiUrl}/usuarios/`, {
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     });
-    
+
     let usuariosRegistrados: Cliente[] = [];
     if (usuariosRes.ok) {
       const usuariosData = await usuariosRes.json();
       const usuariosList = Array.isArray(usuariosData) ? usuariosData : (usuariosData.results || []);
-      
+
       usuariosRegistrados = usuariosList.map((u: any) => ({
         id: u.id,
         nombre: [u.first_name, u.last_name, '-', u.username].filter(Boolean).join(' ').trim() || u.email?.split('@')[0] || 'Usuario',
@@ -554,25 +554,25 @@ const loadClientes = async () => {
         userId: u.id
       }));
     }
-    
+
     // 2. Cargar clientes de citas (no registrados)
     const citasRes = await fetch(`${apiUrl}/citas/`, {
       headers: token ? { 'Authorization': `Bearer ${token}` } : {}
     });
-    
+
     let clientesNoRegistrados: Cliente[] = [];
     if (citasRes.ok) {
       const citasData = await citasRes.json();
       const citasList = Array.isArray(citasData) ? citasData : (citasData.results || []);
-      
+
       const clientesMap = new Map<string, Cliente>();
       for (const cita of citasList) {
         const nombre = cita.cliente_nombre?.trim();
         const email = cita.cliente_email?.trim()?.toLowerCase();
         const clienteId = cita.cliente;
-        
+
         if (!nombre || clienteId) continue;
-        
+
         const key = `${nombre.toLowerCase()}|${email || ''}`;
         if (!clientesMap.has(key)) {
           clientesMap.set(key, {
@@ -586,19 +586,19 @@ const loadClientes = async () => {
       }
       clientesNoRegistrados = Array.from(clientesMap.values());
     }
-    
+
     // 3. Combinar y ordenar
     const clientesCombinadosMap = new Map<number, Cliente>();
     for (const usuario of usuariosRegistrados) clientesCombinadosMap.set(usuario.id, usuario);
     for (const cliente of clientesNoRegistrados) clientesCombinadosMap.set(cliente.id, cliente);
-    
+
     const todosClientes = Array.from(clientesCombinadosMap.values())
       .sort((a, b) => {
         if (a.esRegistrado && !b.esRegistrado) return -1;
         if (!a.esRegistrado && b.esRegistrado) return 1;
         return a.nombre.localeCompare(b.nombre);
       });
-    
+
     setClientes(todosClientes.slice(0, 300));
   } catch (err) {
     console.error('❌ Error cargando clientes:', err);
@@ -632,7 +632,7 @@ useEffect(() => {
     setBusquedaClienteLoading(true);
     try {
       const res = await fetch(
-        `${apiUrl}/usuarios/?search=${encodeURIComponent(termino)}&limit=10`,
+        `${apiUrl}/clientes/registrar/?search=${encodeURIComponent(termino)}`,
         {
           headers: token ? { 'Authorization': `Bearer ${token}` } : {}
         }
@@ -679,14 +679,25 @@ useEffect(() => {
 }, []);
 
 // ← ← ← NUEVO useMemo: Filtrar clientes ← ← ←
-const clientesFiltrados = useMemo(() => {
-  if (!clienteSearchTerm.trim()) return clientes;
-  return clientes.filter(c => 
-    c.nombre.toLowerCase().includes(clienteSearchTerm.toLowerCase()) ||
-    c.telefono.includes(clienteSearchTerm) ||
-    c.email.toLowerCase().includes(clienteSearchTerm.toLowerCase())
-  );
-}, [clientes, clienteSearchTerm]);
+const [clientesBusqueda, setClientesBusqueda] = useState<Cliente[]>([]);
+  useEffect(() => {
+    const termino = clienteSearchTerm.trim();
+    setClientesBusqueda([]);
+    if (!showClientModal || termino.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${apiUrl}/clientes/registrar/?search=${encodeURIComponent(termino)}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        if (!res.ok) throw new Error('Error consultando clientes');
+        const data = await res.json();
+        if (!controller.signal.aborted) setClientesBusqueda((data.results || []).map((u: any) => ({ id: u.id, nombre: [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username, telefono: u.telefono || '', email: u.email || '', esRegistrado: true, userId: u.id })));
+      } catch (err) {
+        if (!controller.signal.aborted) console.error('Error consultando clientes', err);
+      }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [clienteSearchTerm, showClientModal, apiUrl, token]);
+  const clientesFiltrados = clienteSearchTerm.trim() ? clientesBusqueda : clientes;
 
 const handleAgregarMovimiento = () => {
   if (!movimientoDescripcion.trim()) {
@@ -709,7 +720,7 @@ const handleAgregarMovimiento = () => {
   };
 
   setItems(prev => [...prev, newItem]);
-  
+
   // Limpiar formulario de movimiento
   setMovimientoDescripcion('');
   setMovimientoCantidad(1);
@@ -741,7 +752,7 @@ const cargarComisionesPendientes = async (clienteId: number) => {
     if (res.ok) {
       const data = await res.json();
       const comisionesRaw = data.comisiones || [];
-      
+
       // ← ← ← FILTRO DE SEGURIDAD FRONTEND: Doble validación contra badgesReferido
       const comisionesDisponibles = comisionesRaw.filter((c: ComisionReferido) => {
         const yaEnUsoLocal = badgesReferido.some(b => b.planId === c.id);
@@ -920,16 +931,16 @@ const handleAplicarComisionAServicio = async () => {
     setComisionSeleccionada(null);
     setServicioSeleccionadoParaAplicar(null);
     setShowSeleccionServicioModal(false);
-    
+
     // Cerrar modales de comisiones y plan referido
     setShowComisionesPendientesModal(false);
     setShowPlanReferidoModal(false);
-    
+
     // ← ← ← NUEVO: Recargar badges desde el backend para sincronizar estado ← ← ←
     if (reciboId) {
       await cargarBadgesReferido(reciboId);
     }
-    
+
     // ← ← ← NUEVO: Si el usuario quiere aplicar otra comisión, recargar lista ← ← ←
     // (esto asegura que las comisiones ya aplicadas no aparezcan más)
     if (clienteIdParaRecargar) {
@@ -948,7 +959,7 @@ const handleAplicarComisionAServicio = async () => {
  */
 const handleLiberarComision = async (planId: number) => {
   if (!reciboId) return;
-  
+
   const confirmar = window.confirm(
     '⚠️ ¿Liberar esta comisión?\n' +
     'El descuento se restará del recibo y la comisión volverá a estar disponible.'
@@ -1012,7 +1023,7 @@ const handleRecalcularComision = async (planId: number) => {
     if (res.ok) {
       const resultado = await res.json();
       console.log('🔄 [PlanReferido] Comisión recalculada:', resultado);
-      
+
       // Actualizar badge
       setBadgesReferido(prev => prev.map(b => 
         b.planId === planId 
@@ -1135,7 +1146,7 @@ const handleClienteSelect = (cliente: Cliente) => {
     setBuscandoClienteReferente(false); // Resetear bandera
     setShowClientModal(false);
     setClienteSearchTerm('');
-    
+
     // Volver a abrir el modal de "Referido por"
     setTimeout(() => {
       setShowReferidoPorModal(true);
@@ -1157,19 +1168,38 @@ const handleNuevoCliente = () => {
   setShowRegisterModal(true);
 };
 
-const handleGuardarNuevoCliente = () => {
-  if (!nuevoClienteData.nombre.trim()) {
-    alert('⚠️ El nombre es requerido');
+const guardandoClienteRef = useRef(false);
+const [guardandoCliente, setGuardandoCliente] = useState(false);
+const handleGuardarNuevoCliente = async () => {
+  if (guardandoClienteRef.current) return;
+  if (!nuevoClienteData.nombre.trim() || !nuevoClienteData.telefono.trim()) {
+    alert('Nombre y teléfono son obligatorios');
     return;
   }
-  
-  setClienteNombre(nuevoClienteData.nombre);
-  setClienteTelefono(nuevoClienteData.telefono);
-  setClienteEmail(nuevoClienteData.email);
-  setClienteSeleccionadoId(null);
-  setShowRegisterModal(false);
-  setShowClientModal(false);
-  alert(`✅ Cliente "${nuevoClienteData.nombre}" agregado`);
+  guardandoClienteRef.current = true;
+  setGuardandoCliente(true);
+  try {
+    const res = await fetch(`${apiUrl}/clientes/registrar/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(nuevoClienteData)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.usuario?.id) throw new Error(data.error || 'No se pudo registrar el cliente');
+    const u = data.usuario;
+    setClienteNombre([u.first_name, u.last_name].filter(Boolean).join(' '));
+    setClienteTelefono(u.telefono || '');
+    setClienteEmail(u.email || '');
+    setClienteSeleccionadoId(u.id);
+    setShowRegisterModal(false);
+    setShowClientModal(false);
+    alert(data.mensaje || 'Cliente registrado');
+  } catch (err) {
+    alert(err instanceof Error ? err.message : 'Error al registrar cliente');
+  } finally {
+    guardandoClienteRef.current = false;
+    setGuardandoCliente(false);
+  }
 };
 
 // ← ← ← NUEVA FUNCIÓN: Registrar Movimiento Operativo (Entrada/Salida) ← ← ←
@@ -1224,11 +1254,11 @@ const handleRegistrarMovimientoOperativo = async () => {
           items_data: items.map(item => {
               // 1. Detectar si el item ya tiene un ID numérico real de la base de datos
               const itemIdNum = item.id && !isNaN(Number(item.id)) ? Number(item.id) : null;
-              
+
               return {
                   // 2. Si tiene ID real, enviarlo. El backend sabrá que debe UPDATEAR, no CREATEAR
                   ...(itemIdNum && { id: itemIdNum }),
-                  
+
                   tipo_item: 'otro',
                   descripcion: item.descripcion,
                   cantidad: item.cantidad,
@@ -1251,7 +1281,7 @@ const handleRegistrarMovimientoOperativo = async () => {
         // ← ← ← CLAVE: Si ya existe un reciboId (borrador), hacer PATCH en lugar de POST ← ← ←
         if (reciboId) {
             console.log('🔄 [handleRegistrarMovimientoOperativo] Actualizando borrador existente ID:', reciboId, 'a publicado');
-            
+
             const res = await fetch(`${apiUrl}/caja/recibos/${reciboId}/`, {
                 method: 'PATCH',
                 headers: {
@@ -1270,7 +1300,7 @@ const handleRegistrarMovimientoOperativo = async () => {
             console.log('✅ [handleRegistrarMovimientoOperativo] Borrador actualizado a publicado:', reciboCreado.codigo_recibo);
         } else {
             console.log('🆕 [handleRegistrarMovimientoOperativo] Creando nuevo recibo publicado');
-            
+
             const res = await fetch(`${apiUrl}/caja/recibos/`, {
                 method: 'POST',
                 headers: {
@@ -1304,7 +1334,7 @@ const handleRegistrarMovimientoOperativo = async () => {
 
         // ← ← ← Limpiar estados y cerrar ← ← ←
         console.log('🧹 [handleRegistrarMovimientoOperativo] Limpiando estados...');
-        
+
         setItems([]);
         setErrorRecuperacionNomina(false);
         setDescuento(0);
@@ -1407,25 +1437,16 @@ useEffect(() => {
   // ← ← ← FUNCIÓN: Cargar códigos de reserva para múltiples citas ← ← ←
   const cargarCodigosReservaParaCitas = async (citaIds: number[]): Promise<Record<number, string>> => {
     if (citaIds.length === 0) return {};
-    
+
     try {
-      const idsParam = citaIds.join(',');
-      const res = await fetch(`${apiUrl}/citas/?id__in=${idsParam}&fields=id,codigo_reserva`, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      });
-      
-      if (!res.ok) return {};
-      
-      const data = await res.json();
-      const citasList = Array.isArray(data) ? data : (data.results || []);
-      
+      const citasList = await Promise.all([...new Set(citaIds)].map(async id => { const res = await fetch(`${apiUrl}/citas/${id}/`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); return res.ok ? await res.json() : null; }));
       const mapaCodigos: Record<number, string> = {};
       citasList.forEach((cita: any) => {
-        if (cita.id && cita.codigo_reserva) {
+        if (cita?.id && cita.codigo_reserva) {
           mapaCodigos[cita.id] = cita.codigo_reserva;
         }
       });
-      
+
       return mapaCodigos;
     } catch (err) {
       console.error('❌ Error cargando códigos de reserva:', err);
@@ -1438,9 +1459,9 @@ const registrarAbonoEnCitas = async (montoAbono: number, metodoPago: string) => 
   const citasConServicio = items
     .filter(i => i.tipo === 'servicio' && i.citaId)
     .map(i => i.citaId);
-  
+
   if (citasConServicio.length === 0) return;
-  
+
   // Registrar pago parcial en cada cita (ajusta el endpoint según tu backend)
   for (const citaId of citasConServicio) {
     await fetch(`${apiUrl}/citas/${citaId}/registrar-abono/`, {
@@ -1460,32 +1481,33 @@ const registrarAbonoEnCitas = async (montoAbono: number, metodoPago: string) => 
 
   const cargarReciboParaEditar = async (datosIniciales?: any, idObjetivo = reciboParaEditarId) => {
     if (!idObjetivo) return;
-    
+
     setLoading(true);
     setItemsQuitados([]);  // ← ← ← NUEVO
     console.log('📦 [CajaReciboModal] Cargando recibo para editar ID:', reciboParaEditarId);
-    
+
     try {
       // ← ← ← 1. CARGAR RECIBO DESDE API ← ← ←
       let recibo = datosIniciales; if (!(recibo && recibo.id === idObjetivo && recibo.codigo_recibo && recibo.tipo && recibo.estado === "borrador" && Array.isArray(recibo.items) && recibo.items.length === 0 && ["subtotal","descuento","total","propina_total"].every(k => recibo[k] != null && Number(recibo[k]) === 0) && ["cliente_nombre","cliente_email","cliente_telefono","metodo_pago","notas"].every(k => k in recibo))) { const res = await fetch(`${apiUrl}/caja/recibos/${idObjetivo}/`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); if (!res.ok) throw new Error("Error cargando recibo"); recibo = await res.json(); }
       console.log('✅ [CajaReciboModal] Recibo cargado:', recibo.codigo_recibo);
-      
+
       // ← ← ← 2. LIMPIAR ESTADO ANTES DE CARGAR (CRÍTICO) ← ← ←
       setItems([]);
       setErrorRecuperacionNomina(false);
-      
+
       // ← ← ← 3. LLENAR ESTADOS CON DATOS DEL RECIBO ← ← ←
       setModoEdicion(true);
       setReciboEditando(recibo);
       setReciboId(recibo.id);
       setTipoRecibo(recibo.tipo);
-      
+
      // ← ← ← CLAVE: Calcular descuentos DESPUÉS de verificar cliente aliado ← ← ←
 const descuentoTotalGuardado = parseFloat(recibo.descuento) || 0;
 let descuentoReferidoTotal = 0;
 let descuentoAliadoCalculadoLocal = 0;
 
 // 1. Calcular descuento de referido desde badges
+const cargarReferidos = async () => {
 if (!(datosIniciales && recibo === datosIniciales)) try {
     const resRef = await fetch(
         `${apiUrl}/plan-referido/?recibo_aplicado=${recibo.id}&estado=pendiente`,
@@ -1503,6 +1525,7 @@ if (!(datosIniciales && recibo === datosIniciales)) try {
     console.warn('⚠️ No se pudo calcular descuento de referido:', err);
 }
 
+}; const referidosPromise = cargarReferidos();
 // 2. ← ← ← CLAVE: Verificar cliente aliado ANTES de calcular descuento manual ← ← ←
 // Llamar directamente a verificarClienteAliado y esperar su resultado
 let porcentajeAliadoReal = 0;
@@ -1519,13 +1542,45 @@ const emailParaVerificar = (recibo.cliente_email || '').trim().toLowerCase() ===
 const telefonoParaVerificar = ['no proporcionado', 'no proporcionado com'].includes((recibo.cliente_telefono || '').trim().toLowerCase()) ? '' : (recibo.cliente_telefono || '').trim();
 const citaIdParaVerificar = recibo.items?.find((i: any) => i.tipo_item === 'servicio' && i.cita)?.cita_id;
 
+const cargarIdentidad = async () => {
+if (emailParaVerificar) {
+  try {
+    // Buscar usuario por email
+    const usuariosRes = await fetch(
+      `${apiUrl}/clientes/registrar/?search=${encodeURIComponent(recibo.cliente_email)}`,
+      {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      }
+    );
+
+    if (usuariosRes.ok) {
+      const usuariosData = await usuariosRes.json();
+      const usuariosList = Array.isArray(usuariosData) ? usuariosData : (usuariosData.results || []);
+
+      // Buscar el usuario que coincida con el email del recibo
+      const usuarioEncontrado = usuariosList.find(
+        (u: any) => u.email?.toLowerCase() === recibo.cliente_email?.toLowerCase()
+      );
+
+      if (usuarioEncontrado) {
+        setClienteSeleccionadoId(usuarioEncontrado.id);
+        console.log(`✅ [cargarRecibo] Cliente encontrado y establecido: ID=${usuarioEncontrado.id}`);
+      } else {
+        console.log(`ℹ️ [cargarRecibo] Cliente no encontrado en usuarios registrados`);
+      }
+    }
+  } catch (err) {
+    console.warn('⚠️ [cargarRecibo] No se pudo buscar el cliente:', err);
+  }
+}
+}; const identidadPromise = cargarIdentidad();
 if (emailParaVerificar || telefonoParaVerificar || citaIdParaVerificar) {
     try {
         const params = new URLSearchParams();
         if (emailParaVerificar) params.append('email', emailParaVerificar);
         if (telefonoParaVerificar) params.append('telefono', telefonoParaVerificar);
         if (citaIdParaVerificar) params.append('cita_id', String(citaIdParaVerificar));
-        
+
         const resAliado = await fetch(
             `${apiUrl}/verificar-cliente-aliado/?${params.toString()}`,
             {
@@ -1536,11 +1591,11 @@ if (emailParaVerificar || telefonoParaVerificar || citaIdParaVerificar) {
                 }
             }
         );
-        
+
         if (resAliado.ok) {
             const dataAliado = await resAliado.json();
             console.log('✅ [cargarRecibo] Cliente aliado verificado:', dataAliado);
-            
+
             infoAliadoLocal = {
                 es_aliado: dataAliado.es_aliado || false,
                 porcentaje: dataAliado.porcentaje || 0,
@@ -1548,9 +1603,9 @@ if (emailParaVerificar || telefonoParaVerificar || citaIdParaVerificar) {
                 convenio_id: dataAliado.convenio_id || null,
                 cliente_aliado_id: dataAliado.cliente_aliado_id || null
             };
-            
+
             porcentajeAliadoReal = infoAliadoLocal.porcentaje;
-            
+
             // Actualizar estado global para que el useMemo lo use
             setInfoAliado(infoAliadoLocal);
         }
@@ -1564,9 +1619,9 @@ if (porcentajeAliadoReal > 0) {
     const subtotalServicios = recibo.items
         .filter((item: any) => item.tipo_item === 'servicio')
         .reduce((sum: number, item: any) => sum + parseFloat(item.subtotal), 0);
-    
+
     descuentoAliadoCalculadoLocal = (subtotalServicios * porcentajeAliadoReal) / 100;
-    
+
     console.log(
         `💰 [cargarRecibo] Descuento aliado calculado: ` +
         `$${descuentoAliadoCalculadoLocal} (${porcentajeAliadoReal}% de $${subtotalServicios})`
@@ -1574,6 +1629,7 @@ if (porcentajeAliadoReal > 0) {
 }
 
 // 4. ← ← ← AHORA SÍ: Calcular descuento manual (con aliado ya calculado) ← ← ←
+await Promise.all([referidosPromise, identidadPromise]);
 const descuentoManualCalculado = Math.max(
     0, 
     descuentoTotalGuardado - descuentoAliadoCalculadoLocal - descuentoReferidoTotal
@@ -1593,48 +1649,18 @@ setDescuento(descuentoManualCalculado);
 
       setPropinaTotal(parseFloat(recibo.propina_total) || 0);
       setPropinaEditable(String(recibo.propina_total || 0));
-      setMetodoPago(recibo.metodo_pago || (recibo.tipo === 'venta' ? 'bold' : ''));
+      setMetodoPago(recibo.metodo_pago === 'pendiente' ? '' : (recibo.metodo_pago || ''));
       setClienteNombre(recibo.cliente_nombre || 'No proporcionado com');
       setClienteTelefono(recibo.cliente_telefono || 'No proporcionado com');
       setClienteEmail(recibo.cliente_email || 'No@proporcionado.com');
 
       // ← ← ← NUEVO: Buscar y establecer clienteSeleccionadoId si el cliente existe ← ← ←
-if (emailParaVerificar) {
-  try {
-    // Buscar usuario por email
-    const usuariosRes = await fetch(
-      `${apiUrl}/usuarios/?search=${encodeURIComponent(recibo.cliente_email)}`,
-      {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      }
-    );
-    
-    if (usuariosRes.ok) {
-      const usuariosData = await usuariosRes.json();
-      const usuariosList = Array.isArray(usuariosData) ? usuariosData : (usuariosData.results || []);
-      
-      // Buscar el usuario que coincida con el email del recibo
-      const usuarioEncontrado = usuariosList.find(
-        (u: any) => u.email?.toLowerCase() === recibo.cliente_email?.toLowerCase()
-      );
-      
-      if (usuarioEncontrado) {
-        setClienteSeleccionadoId(usuarioEncontrado.id);
-        console.log(`✅ [cargarRecibo] Cliente encontrado y establecido: ID=${usuarioEncontrado.id}`);
-      } else {
-        console.log(`ℹ️ [cargarRecibo] Cliente no encontrado en usuarios registrados`);
-      }
-    }
-  } catch (err) {
-    console.warn('⚠️ [cargarRecibo] No se pudo buscar el cliente:', err);
-  }
-}
       setNotas(recibo.notas || '');
       setEstadoRecibo(recibo.estado);
       setMontoPagar(parseFloat(recibo.total) || 0);
       montoPagarEditedRef.current = false;
       setPropinaMetodo(recibo.propina_metodo_distribucion || 'equitativa');
-      
+
       // ← ← ← 4. CARGAR ITEMS CON ESTRUCTURA CORRECTA ← ← ←
       if (recibo.items && Array.isArray(recibo.items)) {
       const itemsMapeados: ReciboItem[] = recibo.items.map((item: any) => {
@@ -1667,7 +1693,7 @@ if (emailParaVerificar) {
           const citaId = item.tipo_item === 'servicio' 
               ? (item.cita && typeof item.cita === 'object' ? item.cita.id : (item.cita_id || item.cita || undefined))
               : undefined;
-              
+
           const profesionalId = item.profesional 
               ? (typeof item.profesional === 'object' ? item.profesional.id : item.profesional) 
               : undefined;
@@ -1703,22 +1729,22 @@ if (emailParaVerificar) {
       const itemsSinCodigo = itemsMapeados.filter(
           item => item.tipo === 'servicio' && item.citaId && !item.codigoReserva
       );
-        
+
         if (itemsSinCodigo.length > 0) {
           const citaIds = Array.from(
             new Set(itemsSinCodigo.map(item => item.citaId!).filter(Boolean))
           ) as number[];
-          
+
           if (citaIds.length > 0) {
             try {
               const codigosMapa = await cargarCodigosReservaParaCitas(citaIds);
-              
+
               // Actualizar items con códigos de reserva
               const itemsActualizados = itemsMapeados.map(item => ({
                 ...item,
                 codigoReserva: item.citaId ? codigosMapa[item.citaId] : item.codigoReserva
               }));
-              
+
               setItems(itemsActualizados);
               console.log(`✅ [CajaReciboModal] Códigos de reserva cargados para ${Object.keys(codigosMapa).length} citas`);
             } catch (err) {
@@ -1732,7 +1758,7 @@ if (emailParaVerificar) {
           // Todos los items ya tienen código o no son servicios con cita
           setItems(itemsMapeados);
         }
-        
+
         // ← ← ← 6. CALCULAR DISTRIBUCIÓN DE PROPINA EXISTENTE ← ← ←
         setPropinaDistribucion((recibo.distribuciones_propina || []).filter((d: any) => d.estado !== "cancelado").map((d: any) => ({ profesionalId: Number(d.profesional), nombre: d.profesional_nombre || "", monto: Number(d.monto_propina), porcentaje: Number(d.porcentaje_aplicado) || 0 })));
       }
@@ -1787,27 +1813,27 @@ if (emailParaVerificar) {
 
    const handleCitaSeleccionada = (cita: any) => {
     console.log('📦 [handleCitaSeleccionada] Cita recibida:', cita);
-    
+
     // ← ← ← VALIDAR DATOS DE LA CITA ← ← ←
     if (!cita) {
       console.error('❌ No se recibió la cita');
       alert('⚠️ Error: No se recibió la información de la cita');
       return;
     }
-    
+
     // ← ← ← EXTRAER DATOS CON CAMPOS PLANOS (CRÍTICO) ← ← ←
     // El modal envía: cita_id, servicio_id, profesional_id (no objetos anidados)
     const servicioId = cita.servicio_id || cita.servicio?.id || 0;
     const servicioNombre = cita.servicio_nombre || cita.servicio?.nombre || 'Servicio sin nombre';
-    
+
     const profesionalId = cita.profesional_id || cita.profesional?.id || null;
     const profesionalNombre = cita.profesional_nombre || cita.profesional?.nombre || null;
-    
+
     // ← ← ← PARSEAR PRECIO ← ← ←
     const precioTotal = typeof cita.precio_total === 'string'
       ? parseFloat(cita.precio_total.replace(/[^0-9.-]+/g, '')) || 0
       : Number(cita.precio_total) || 0;
-    
+
     // ← ← ← CREAR ITEM CON ESTRUCTURA UNIFICADA ← ← ←
     const nuevoItem: ReciboItem = {
       id: `cita-${cita.cita_id}-${Date.now()}`,  // ← ← ← CAMBIO: cita_id (plano)
@@ -1823,12 +1849,12 @@ if (emailParaVerificar) {
       codigoReserva: cita.codigo_reserva,  // ← ← ← CAMBIO: codigo_reserva (plano)
       esNuevo: true  // ← ← ← Para diferenciar en edición
     };
-    
+
     console.log('✅ [handleCitaSeleccionada] Item creado:', nuevoItem);
-    
+
     // ← ← ← AGREGAR ITEM AL ESTADO ← ← ←
     setItems(prev => [...prev, nuevoItem]);
-    
+
     // ← ← ← ALERTA SI NO TIENE PROFESIONAL ← ← ←
     if (!profesionalId) {
       setTimeout(() => {
@@ -1838,7 +1864,7 @@ if (emailParaVerificar) {
         );
       }, 300);
     }
-    
+
     // ← ← ← RECALCULAR PROPINA SI APLICA ← ← ←
     if (propinaTotal > 0) {
       setPropinaDistribucion(calcularDistribucionPropina);
@@ -1848,11 +1874,11 @@ if (emailParaVerificar) {
   // ← ← ← FUNCIÓN: Abrir modal de profesional para un item específico ← ← ←
   const handleOpenProfessionalModal = (item: ReciboItem) => {
     if (item.tipo !== 'servicio') return;
-    
+
     if (!item.servicioId) {
       console.warn('⚠️ Item de servicio sin servicioId, cargando todos los profesionales');
     }
-    
+
     setItemParaProfesional(item);
     setShowProfessionalModal(true);
   };
@@ -1860,10 +1886,10 @@ if (emailParaVerificar) {
   // ← ← ← FUNCIÓN: Manejar selección de profesional + actualizar cita ← ← ←
   const handleProfesionalSelected = async (profesional: Profesional) => {
     if (!itemParaProfesional) return;
-    
+
     const itemId = itemParaProfesional.id;
     const citaId = itemParaProfesional.citaId;
-    
+
     try {
       // ← ← ← PASO 1: Actualizar estado local inmediatamente ← ← ←
       setItems(prev => prev.map(item => 
@@ -1871,7 +1897,7 @@ if (emailParaVerificar) {
           ? { ...item, profesionalId: profesional.id, profesionalNombre: profesional.nombre }
           : item
       ));
-      
+
        // ← ← ← PASO 2: Si hay propina, recalcular distribución inmediatamente ← ← ←
       if (propinaTotal > 0) {
         // El useMemo se recalculará automáticamente por la dependencia [items]
@@ -1881,12 +1907,12 @@ if (emailParaVerificar) {
           setPropinaDistribucion(nuevaDistribucion);
         }
       }
-    
-      
+
+
       // ← ← ← PASO 3: ACTUALIZAR LA CITA EN BACKEND ← ← ←
       if (citaId) {
         console.log(`🔄 [CajaReciboModal] Actualizando cita ${citaId} con profesional ${profesional.id}`);
-        
+
         const resCita = await fetch(`${apiUrl}/citas/${citaId}/`, {
           method: 'PATCH',
           headers: {
@@ -1897,21 +1923,21 @@ if (emailParaVerificar) {
             profesional: profesional.id
           })
         });
-        
+
         if (!resCita.ok) {
           console.warn(`⚠️ Error actualizando cita ${citaId}:`, await resCita.text());
           alert(`⚠️ Se asignó el profesional al recibo, pero no se pudo actualizar la cita.`);
         }
       }
-      
+
       // ← ← ← PASO 4: Limpiar y cerrar modal ← ← ←
       setItemParaProfesional(null);
       setShowProfessionalModal(false);
-      
+
     } catch (err: any) {
       console.error('❌ Error asignando profesional:', err);
       alert(`❌ Error: ${err.message}`);
-      
+
       // Revertir cambio visual si falló
       setItems(prev => prev.map(item => 
         item.id === itemId
@@ -1921,7 +1947,7 @@ if (emailParaVerificar) {
     }
   };
 
-  
+
 
   // ← ← ← ACTUALIZAR ESTADO cuando cambia el cálculo ← ← ←
   /*useEffect(() => {
@@ -1946,9 +1972,9 @@ if (emailParaVerificar) {
         return message;
       }
     };
-    
+
     window.addEventListener('beforeunload', handleBeforeUnload);
-    
+
     return () => {
       window.removeEventListener('beforeunload', handleBeforeUnload);
     };
@@ -1990,7 +2016,7 @@ if (emailParaVerificar) {
             const res = await fetch(endpoint, {
                 headers: token ? { 'Authorization': `Bearer ${token}` } : {}
             });
-        
+
         if (res.ok) {
           const data = await res.json();
           setSearchResults(Array.isArray(data) ? data : (data.results || []));
@@ -2016,7 +2042,7 @@ if (emailParaVerificar) {
           : servicio.precio_min;
 
         setLoading(true);
-        
+
         // 1. Crear cita en backend
         const momentoCita = getFechaHoraColombia();
         const resCita = await fetch(`${apiUrl}/citas/crear-para-recibo/`, {
@@ -2053,9 +2079,9 @@ if (emailParaVerificar) {
             const processed = new Set(
               JSON.parse(localStorage.getItem(key) || '[]')
             );
-            
+
             processed.add(cita_id);
-            
+
             // Mantener solo últimas 200 para no llenar localStorage
             if (processed.size > 200) {
               const arr = Array.from(processed).slice(-200);
@@ -2063,14 +2089,14 @@ if (emailParaVerificar) {
             } else {
               localStorage.setItem(key, JSON.stringify(Array.from(processed)));
             }
-            
+
             console.log(`🔖 Cita ${cita_id} marcada como procesada (evitar sondeo)`);
           } catch (e) {
             console.warn('⚠️ No se pudo guardar cita procesada en localStorage:', e);
           }
         }
 
-        
+
         // 2. Agregar item CON cita ya creada
         const nuevoItem: ReciboItem = {
           id: `new-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`, // ← Prefijo "new-"
@@ -2093,8 +2119,8 @@ if (emailParaVerificar) {
 
         setItems(prev => [...prev, nuevoItem]);
         console.log(`✅ Servicio agregado con cita ${codigo_reserva}`);
-        
-      } 
+
+      }
       // ← ← ← SI ES PRODUCTO: AGREGAR DIRECTAMENTE ← ← ←
       else {
         const producto = itemData as Producto;
@@ -2136,7 +2162,7 @@ if (emailParaVerificar) {
 // ← ← ← ACTUALIZAR CANTIDAD + SINCRONIZAR CON BACKEND ← ← ←
 const actualizarCantidadItem = async (itemId: string, nuevaCantidad: number) => {
   if (nuevaCantidad < 1) return;
-  
+
   // 1. Buscar item actual para obtener precioUnitario
   const currentItem = items.find(i => i.id === itemId);
   if (!currentItem) return;
@@ -2225,7 +2251,7 @@ const actualizarPrecioItem = async (itemId: string, nuevoPrecio: number, esServi
 // ← ← ← FUNCIÓN REMOVER ITEM CORREGIDA ← ← ←
 const removerItem = async (itemId: string) => {
   const item = items.find(i => i.id === itemId);
-  
+
   if (!item) return;
   // ← ← ← NUEVO: Si el item tiene una comisión de referido, liberarla primero ← ← ←
 const badgeReferido = badgesReferido.find(b => b.itemId === Number(itemId));
@@ -2236,7 +2262,7 @@ if (badgeReferido) {
     console.error('❌ Error liberando comisión al eliminar item:', err);
   }
 }
-  
+
   // Si es modo edición y el item tiene cita asociada, confirmar eliminación
   if (modoEdicion && item.tipo === 'servicio' && item.citaId) {
     const confirmar = window.confirm(
@@ -2245,12 +2271,12 @@ if (badgeReferido) {
       `• Cita: ${item.codigoReserva || `#${item.citaId}`}\n\n` +
       `Esta acción eliminará permanentemente la cita del sistema.`
     );
-    
+
     if (!confirmar) return;
-    
+
     try {
       setLoading(true);
-      
+
       // ← ← ← ELIMINAR CITA DEL BACKEND ← ← ←
       const resCita = await fetch(`${apiUrl}/citas/${item.citaId}/`, {
         method: 'DELETE',
@@ -2259,12 +2285,12 @@ if (badgeReferido) {
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         }
       });
-      
+
       if (!resCita.ok && resCita.status !== 404) {
         const errorText = await resCita.text();
         console.warn('⚠️ No se pudo eliminar la cita:', errorText);
       }
-      
+
       // ← ← ← ELIMINAR ITEM DEL RECIBO EN BACKEND ← ← ←
       if (item.id && !isNaN(parseInt(item.id))) {
         try {
@@ -2279,7 +2305,7 @@ if (badgeReferido) {
           console.warn('⚠️ No se pudo eliminar el item del recibo en backend');
         }
       }
-      
+
     } catch (err: any) {
       console.error('❌ Error eliminando item/cita:', err);
       alert(`⚠️ Error: ${err.message}`);
@@ -2292,14 +2318,14 @@ if (badgeReferido) {
       if (!modoEdicion) return;
     }
   }
-  
+
   // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
   // ← ← ← CORRECCIÓN CLAVE: Agregar a itemsQuitados en modo edición ← ← ←
   // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
   if (modoEdicion) {
     const itemIdNum = Number(itemId);
     const esIdNumerico = !isNaN(itemIdNum) && itemIdNum > 0;
-    
+
     if (esIdNumerico) {
       // ID de BD: agregar para eliminación en backend (evitar duplicados)
       setItemsQuitados(prev => {
@@ -2311,18 +2337,18 @@ if (badgeReferido) {
       });
     }
   }
-  
+
   // ← ← ← ELIMINAR DEL ESTADO LOCAL ← ← ←
   setItems(prev => prev.filter(i => i.id !== itemId));
-  
+
   // ← ← ← ACTUALIZAR DISTRIBUCIÓN DE PROPINA SI APLICA ← ← ←
   if (propinaTotal > 0 && item.tipo === 'servicio' && item.profesionalId) {
     setPropinaDistribucion(calcularDistribucionPropina);
   }
-  
+
   console.log(`✅ Item eliminado: ${item.descripcion}${item.citaId ? ` + Cita #${item.citaId}` : ''} | itemsQuitados:`, itemsQuitados);
 };
-  
+
 
 
   // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
@@ -2335,7 +2361,7 @@ if (badgeReferido) {
     const serviciosSinProfesional = items.filter(
       item => item.tipo === 'servicio' && !item.profesionalId
     );
-    
+
     return {
       valido: serviciosSinProfesional.length === 0,
       serviciosSinProfesional
@@ -2344,7 +2370,7 @@ if (badgeReferido) {
 
   const mostrarAlertaServiciosSinProfesional = (servicios: ReciboItem[]) => {
     const lista = servicios.map(s => `• ${s.descripcion} (Cita: ${s.codigoReserva || 'N/A'})`).join('\n');
-    
+
     alert(
       `⚠️ No se puede publicar el recibo.\n\n` +
       `Hay ${servicios.length} servicio(s) sin profesional asignado:\n${lista}\n\n` +
@@ -2363,19 +2389,19 @@ const [itemsQuitados, setItemsQuitados] = useState<string[]>([]);
 const quitarItemDelRecibo = (itemId: string) => {
   const item = items.find(i => i.id === itemId);
   if (!item) return;
-  
+
   if (!confirm(`¿Quitar "${item.descripcion}" del recibo?\n\nLa cita permanecerá en el sistema.`)) {
     return;
   }
-  
+
   // ← ← ← CORRECCIÓN CLAVE: Registrar SIEMPRE en modo edición ← ← ←
   if (modoEdicion) {
     // Verificar si es un ID numérico de BD (para eliminar en backend)
     const itemIdNum = Number(itemId);
     const esIdNumerico = !isNaN(itemIdNum) && itemIdNum > 0;
-    
+
     console.log(`🗑️ [quitarItemDelRecibo] Item: ${itemId} | esNumérico: ${esIdNumerico} | modoEdicion: ${modoEdicion}`);
-    
+
     if (esIdNumerico) {
       // ID de BD: agregar para eliminación en backend
       setItemsQuitados(prev => {
@@ -2389,10 +2415,10 @@ const quitarItemDelRecibo = (itemId: string) => {
       console.log(`ℹ️ [quitarItemDelRecibo] Item ${itemId} es temporal, solo eliminación local`);
     }
   }
-  
+
   // Eliminar del estado local SIEMPRE
   setItems(prev => prev.filter(i => i.id !== itemId));
-  
+
   // Recalcular propina si aplica
   if (propinaTotal > 0 && item.tipo === 'servicio' && item.profesionalId) {
     const nuevaDistribucion = calcularDistribucionPropina;
@@ -2400,7 +2426,7 @@ const quitarItemDelRecibo = (itemId: string) => {
       setPropinaDistribucion(nuevaDistribucion);
     }
   }
-  
+
   console.log(`✅ Item quitado: ${item.descripcion} | itemsQuitados:`, itemsQuitados);
 };
 // ← ← ← AGREGAR ESTE useEffect PARA CARGAR ABONOS ← ← ←
@@ -2410,7 +2436,7 @@ const quitarItemDelRecibo = (itemId: string) => {
 const handleAbrirPlanReferidos = async () => {
   // 1. Verificar si hay items no sincronizados (temporales)
   const hayCambios = hayItemsNoSincronizados;
-  
+
   if (hayCambios) {
     console.log("🔄 [PlanReferido] Detectados items no sincronizados, guardando borrador silenciosamente...");
     try {
@@ -2424,7 +2450,7 @@ const handleAbrirPlanReferidos = async () => {
         propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
         propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
         ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
-        metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
+        metodo_pago: tipoRecibo === 'venta' ? (metodoPago && metodoPago !== 'pendiente' ? metodoPago : null) : null,
         session_caja: sessionCajaId,
         cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : (clienteNombre?.trim() || 'Movimiento Operativo'),
         cliente_telefono: tipoRecibo === 'venta' ? (clienteTelefono?.trim() || 'No proporcionado') : '',
@@ -2472,7 +2498,7 @@ const handleAbrirModalAbono = async () => {
                 propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
                 propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
                 ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
-                metodo_pago: (tipoRecibo === 'venta' || tipoRecibo === 'entrada') ? metodoPago : null,  // ← ← ← CAMBIO: incluir entrada
+                metodo_pago: (tipoRecibo === 'venta' || tipoRecibo === 'entrada') ? (metodoPago && metodoPago !== 'pendiente' ? metodoPago : null) : null,  // ← ← ← CAMBIO: incluir entrada
                 session_caja: sessionCajaId,
                 cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : (clienteNombre?.trim() || 'Movimiento Operativo'),
                 cliente_telefono: tipoRecibo === 'venta' ? (clienteTelefono?.trim() || 'No proporcionado') : '',
@@ -2511,17 +2537,14 @@ const handleAbrirModalAbono = async () => {
       }
 
       // ← ← ← CORREGIDO: Si es 'pendiente', cambiar automáticamente a 'bold' ← ← ←
-      if (metodoPago === 'pendiente') {
-        setMetodoPago('bold');
-        console.log('🔄 Método de pago cambiado automáticamente: pendiente → bold');
-      }
-      
+
+
       setLoading(true);
-      
+
       try {
         // ← ← ← CLAVE: Usar calcularDistribucionPropina (useMemo) directamente ← ← ←
         const distribucionActual = calcularDistribucionPropina;
-        
+
         // ← ← ← VALIDAR session_caja PARA ACTUALIZACIÓN ← ← ←
         // En modo edición, session_caja puede ser null si el recibo ya existe
         // pero si se está publicando, debe tener sesión
@@ -2530,7 +2553,7 @@ const handleAbrirModalAbono = async () => {
           setLoading(false);
           return;
         }
-        
+
         const payload: any = {
           tipo: tipoRecibo,
           estado: 'publicado',
@@ -2540,7 +2563,7 @@ const handleAbrirModalAbono = async () => {
           propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
           propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
           ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
-          metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
+          metodo_pago: tipoRecibo === 'venta' ? (metodoPago && metodoPago !== 'pendiente' ? metodoPago : null) : null,
           // ← ← ← session_caja: puede ser undefined si no hay sesión activa (TypeScript lo acepta)
           session_caja: sessionCajaId,
           cliente_nombre: tipoRecibo === 'venta' 
@@ -2554,12 +2577,12 @@ const handleAbrirModalAbono = async () => {
           : '',
           cliente_id: clienteSeleccionadoId || null,
           notas: notasConVales() || '',
-          
+
           // ← ← ← items_data: lista de items a mantener/actualizar ← ← ←
           items_data: items.map(item => {
             // ← ← ← VALIDACIÓN MEJORADA: Solo incluir id si es numérico válido ← ← ←
             const itemIdNum = item.id && !isNaN(Number(item.id)) ? Number(item.id) : null;
-            
+
             return {
               // Solo incluir id si es válido (para items nuevos, no se incluye)
               ...(itemIdNum && { id: itemIdNum }),
@@ -2576,9 +2599,9 @@ const handleAbrirModalAbono = async () => {
               propina_item: 0
             };
           }),
-          
+
           // ← ← ← items_a_eliminar: lista de IDs a eliminar (SEPARADO) ← ← ←
-          
+
           ...(modoEdicion && itemsQuitados.length > 0 && {
             items_a_eliminar: itemsQuitados
               .map(id => {
@@ -2623,7 +2646,7 @@ const handleAbrirModalAbono = async () => {
         // ← ← ← DISTRIBUIR PROPINA: USAR useMemo DIRECTAMENTE ← ← ←
         onReciboActualizado?.(reciboActualizado);
         handleClose();
-        
+
       } catch (err: any) {
         console.error('❌ Error actualizando recibo:', err);
         alert(`❌ Error: ${err.message}`);
@@ -2665,13 +2688,13 @@ const handleAbrirModalAbono = async () => {
 
       const resultado = await res.json();
       /* Confirmacion exitosa omitida */;
-      
+
       // Recargar datos del recibo actualizado
       setMontoAbono('');
       setShowAbonoModal(false);
-      await cargarReciboParaEditar(); 
+      await cargarReciboParaEditar();
       if (onReciboActualizado) onReciboActualizado(resultado.recibo_saldo_actualizado);
-      
+
     } catch (err: any) {
       console.error('❌ Error abonando:', err);
       alert(`❌ Error: ${err.message}`);
@@ -2686,9 +2709,9 @@ const handleEliminarAbono = async (abonoId: number) => {
     '⚠️ ¿Estás seguro de eliminar este abono?\n\n' +
     'Esta acción no se puede deshacer y el saldo pendiente del recibo aumentará.'
   );
-  
+
   if (!confirmar) return;
-  
+
   setLoading(true);
   try {
     const res = await fetch(`${apiUrl}/caja/abonos/${abonoId}/`, {
@@ -2698,7 +2721,7 @@ const handleEliminarAbono = async (abonoId: number) => {
         ...(token ? { 'Authorization': `Bearer ${token}` } : {})
       }
     });
-    
+
     if (res.ok) {
       /* Confirmacion exitosa omitida */;
       // ← ← ← Recargar resumen de abonos para actualizar saldos ← ← ←
@@ -2718,35 +2741,35 @@ const handleEliminarAbono = async (abonoId: number) => {
 };
 const handleRegistrarAbono = async () => {
   if (!reciboId || !montoAbono) return;
-  
+
   const montoNum = parseFloat(montoAbono);
-  
+
   // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
   // ← ← ← CORRECCIÓN: Calcular saldo disponible excluyendo abono en edición ← ← ←
   // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
-  
+
   const totalAbonado = resumenAbonos?.total_abonado || 0;
-  
+
   // Buscar el abono que se está editando (con comparación flexible de tipos)
   const abonoEditando = abonoEditandoId 
     ? abonos.find(a => String(a.id) === String(abonoEditandoId)) 
     : null;
-  
+
   const montoAbonoEditando = abonoEditando ? parseFloat(abonoEditando.monto.toString()) : 0;
-  
+
   // Calcular total de OTROS abonos (excluyendo el que se está editando)
   const otrosAbonos = totalAbonado - montoAbonoEditando;
-  
+
   // Calcular máximo permitido: total recibo - otros abonos
   const maxAbono = total - otrosAbonos;
-  
+
   // ← ← ← VALIDACIÓN UNIFICADA (funciona para creación y edición) ← ← ←
   if (montoNum + otrosAbonos > total) {
     const disponible = total - otrosAbonos;
     alert(`⚠️ El monto excede el saldo pendiente. Disponible: ${formatMoney(disponible)}`);
     return;
   }
-  
+
   // ← ← ← RESTO DE LA FUNCIÓN (sin cambios) ← ← ←
   setLoading(true);
   try {
@@ -2755,7 +2778,7 @@ const handleRegistrarAbono = async () => {
     const url = isEditing
       ? `${apiUrl}/caja/abonos/${abonoEditandoId}/`
       : `${apiUrl}/caja/abonos/`;
-    
+
     const res = await fetch(url, {
       method,
       headers: {
@@ -2769,7 +2792,7 @@ const handleRegistrarAbono = async () => {
         referencia_externa: referenciaExterna || undefined
       })
     });
-    
+
     if (res.ok) {
       /* Confirmacion exitosa omitida */;
       // ← ← ← Limpiar estado de edición y recargar ← ← ←
@@ -2796,10 +2819,7 @@ const handleRegistrarAbono = async () => {
       return;
     }
     // ← ← ← CORREGIDO: Si es 'pendiente', cambiar automáticamente a 'bold' ← ← ←
-if (metodoPago === 'pendiente') {
-  setMetodoPago('bold');
-  console.log('🔄 Método de pago cambiado automáticamente: pendiente → bold');
-}
+
     // ← ← ← VALIDAR session_caja PARA NUEVOS RECIBOS ← ← ←
     // Para creación de nuevos recibos, session_caja es requerido
     if (!sessionCajaId) {
@@ -2816,7 +2836,7 @@ if (metodoPago === 'pendiente') {
     }
 
     setLoading(true);
-    
+
     try {
       const payload: any = {
         tipo: tipoRecibo,
@@ -2831,7 +2851,7 @@ if (metodoPago === 'pendiente') {
         propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
         propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
         ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
-        metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
+        metodo_pago: tipoRecibo === 'venta' ? (metodoPago && metodoPago !== 'pendiente' ? metodoPago : null) : null,
         // ← ← ← session_caja: requerido para creación, TypeScript acepta el valor
         session_caja: sessionCajaId,
         cliente_nombre: tipoRecibo === 'venta' 
@@ -2862,7 +2882,7 @@ if (metodoPago === 'pendiente') {
             ...(item.tipo !== 'otro' && item.productoId && /^\d+$/.test(String(item.productoId)) && { producto_id: Number(item.productoId) }),
 
             ...(item.tipo === 'otro' && item.costoFijoId && /^\d+$/.test(String(item.costoFijoId)) && { costo_fijo_id: Number(item.costoFijoId) }),
-    
+
             descripcion: item.descripcion,
             cantidad: item.cantidad,
             precio_unitario: item.precioUnitario,
@@ -2893,11 +2913,11 @@ if (metodoPago === 'pendiente') {
         })));
 
       if (estadoRecibo === 'publicado') {
-        const payloadPublicar: any = {};
+        const payloadPublicar: any = { session_caja_id: sessionCajaId };
         if (valesParaDescontar.length > 0) {
           payloadPublicar.vales_ids = valesParaDescontar.map(v => v.id);
         }
-        
+
         const resPublicar = await fetch(`${apiUrl}/caja/recibos/${reciboCreado.id}/publicar/`, {
           method: 'POST',
           headers: {
@@ -2906,7 +2926,7 @@ if (metodoPago === 'pendiente') {
           },
           body: JSON.stringify(payloadPublicar)
         });
-        
+
         if (!resPublicar.ok) {
           const errorPub = await resPublicar.json();
           console.error('❌ Error publicando recibo con vales:', errorPub);
@@ -2928,10 +2948,10 @@ if (metodoPago === 'pendiente') {
         detail: { id: reciboCreado.id, codigo_recibo: reciboCreado.codigo_recibo } 
       }));
 
-      
-     
+
+
       handleClose();
-      
+
     } catch (err: any) {
       console.error('❌ Error guardando recibo:', err);
       alert(`❌ Error: ${err.message}`);
@@ -2957,12 +2977,12 @@ const handleGuardarConPayload = async (payloadBase: any, skipClose: boolean = fa
           tipo_item: item.tipo,
           ...(item.servicioId && { cita: item.citaId, profesional: item.profesionalId }),
           ...(item.productoId && { producto: item.productoId }),
-          
+
           // ← ← ← CORRECCIÓN CLAVE: Agregar costo_fijo_id si existe (igual que en handleGuardar) ← ← ←
           ...(item.tipo === 'otro' && item.costoFijoId && /^\d+$/.test(String(item.costoFijoId)) && { 
             costo_fijo_id: Number(item.costoFijoId) 
           }),
-          
+
           descripcion: item.descripcion,
           cantidad: item.cantidad,
           precio_unitario: item.precioUnitario,
@@ -2973,10 +2993,10 @@ const handleGuardarConPayload = async (payloadBase: any, skipClose: boolean = fa
 
     // ← ← ← LOGS DE DEBUG FRONTEND: Verificar qué se envía al backend ← ← ←
     console.log('📦 [handleGuardarConPayload] Payload completo a enviar:', JSON.stringify(payload, null, 2));
-    
+
     const itemsConCostoFijo = payload.items_data.filter((i: any) => i.costo_fijo_id);
     console.log('🔗 [handleGuardarConPayload] Items con costo_fijo_id detectados:', itemsConCostoFijo);
-    
+
     if (itemsConCostoFijo.length > 0) {
       console.log('✅ [handleGuardarConPayload] Los costos fijos SÍ se están enviando al backend.');
     } else {
@@ -3007,7 +3027,7 @@ const handleGuardarConPayload = async (payloadBase: any, skipClose: boolean = fa
       onReciboCreado?.(reciboCreado);
       handleClose();
     }
-    
+
     return reciboCreado; // ← ← ← RETORNAR EL RECIBO CREADO
   } catch (err: any) {
     console.error('❌ [handleGuardarConPayload] Error guardando:', err);
@@ -3048,7 +3068,7 @@ const sanitizeForJSON = (value: any): any => {
 // ← ← ← AGREGAR 'silentMode' como segundo parámetro opcional
 const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: boolean = false) => {
   if (tipoRecibo === "venta" && propinaTotal > 0 && (!profesionalesListos || profesionales.length === 0)) { setReintentoProfesionales(v => v + 1); alert("Espere la carga de profesionales y vuelva a intentar."); if (silentMode) throw new Error("Profesionales no disponibles"); return; }
-    
+
       // ← ← ← PREVENIR EJECUCIÓN DUPLICADA EN STRICT MODE ← ← ←
     if (loading) {
         console.log('⏭️ [handleActualizarReciboConPayload] Ya hay una operación en curso, saltando');
@@ -3057,13 +3077,13 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
 
     if (!reciboId) { if (silentMode) throw new Error('No se encontro el recibo'); return; }
     setLoading(true);
-    
+
     try {
         // 1. CONSTRUIR items_data CON VALIDACIÓN ESTRICTA
         const itemsData = items.map(item => {
             const idRaw = item.id;
             const idEsNumerico = typeof idRaw === 'number' || (typeof idRaw === 'string' && /^\d+$/.test(idRaw.trim()));
-            
+
             const itemData: any = {
                 tipo_item: item.tipo || 'servicio',
                 descripcion: (item.descripcion || '').trim() || 'Sin descripción',
@@ -3178,7 +3198,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
         // 5. ÉXITO
         if (!res.ok) { throw new Error('Error actualizando recibo (HTTP ' + res.status + '): ' + responseText); }
         const reciboActualizado = JSON.parse(responseText);
-                 
+
           if (reciboActualizado.items && Array.isArray(reciboActualizado.items)) {
               const itemsConIdsReales = reciboActualizado.items.map((item: any) => ({
                   id: String(item.id),  // ID real del backend como string
@@ -3208,9 +3228,9 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
               costoFijoId: Number(item.costo_fijo_id || item.costo_fijo?.id || item.costo_fijo) || undefined,
               }));
               setItems(itemsConIdsReales);  // ← ← ← ACTUALIZAR ESTADO LOCAL
-              
+
           }
-         
+
           console.log('✅ Recibo actualizado exitosamente:', reciboActualizado.codigo_recibo);
           // ... código de setItems(itemsConIdsReales) ...
 
@@ -3258,7 +3278,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
   if (movimientoOperativoRegistrado) {
       console.log('⏭️ [handleClose] Movimiento operativo ya registrado, limpiando estados y cerrando...');
       setMovimientoOperativoRegistrado(false); // Resetear bandera
-      
+
       // Limpiar estados
       setItems([]);
       setDescuento(0);
@@ -3283,14 +3303,14 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
       onClose();
       return;
     }
-    
+
     // ← ← ← VALIDACIÓN: Si es modo edición y hay reciboId ← ← ←
     if (errorRecuperacionNomina || modalValesPendientesOpen) { alert('Borrador no conciliado: se cerrará sin guardar cambios.'); onClose(); return; }
     if (modoEdicion && reciboId && estadoRecibo === 'borrador' && !publicacionConfirmada) {
       console.log('🔍 [handleClose] Modo edición detectado, verificando items...');
-      
+
       // ← ← ← NUEVA LÓGICA AUTOMÁTICA: Sin window.confirm ← ← ←
-      
+
       // Si NO hay items → Eliminar recibo AUTOMÁTICAMENTE
       if (items.length === 0) {
         console.log('🗑️ [handleClose] Recibo sin items, eliminando automáticamente...');
@@ -3302,10 +3322,10 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
               ...(token ? { 'Authorization': `Bearer ${token}` } : {})
             }
           });
-          
+
           if (res.ok) {
             console.log('✅ [handleClose] Recibo eliminado exitosamente');
-            
+
             // ← ← ← CLAVE: Disparar evento CON reciboId en el detail ← ← ←
             if (typeof window !== 'undefined') {
               window.dispatchEvent(new CustomEvent('reciboEliminado', {
@@ -3322,7 +3342,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
       // Si HAY items → Guardar como borrador AUTOMÁTICAMENTE
       else {
         console.log(`💾 [handleClose] Recibo con ${items.length} item(s), guardando automáticamente como borrador...`);
-        
+
         try {
           // ← ← ← PREPARAR PAYLOAD IGUAL QUE "ACTUALIZAR BORRADOR" ← ← ←
           const payloadBase = {
@@ -3334,7 +3354,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
             propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
             propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
             ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
-            metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
+            metodo_pago: tipoRecibo === 'venta' ? (metodoPago && metodoPago !== 'pendiente' ? metodoPago : null) : null,
             session_caja: sessionCajaId,
             cliente_nombre: tipoRecibo === 'venta'
               ? (clienteNombre?.trim() || 'No proporcionado')
@@ -3347,15 +3367,15 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
               : '',
             notas: notasConVales() || '',
           };
-          
+
           console.log('📦 [handleClose] Actualizando borrador con payload:', payloadBase);
           console.log('📦 [handleClose] Items a guardar:', items.length);
-          
+
           // ← ← ← LLAMAR handleActualizarReciboConPayload (igual que botón Actualizar) ← ← ←
           await handleActualizarReciboConPayload(payloadBase, false);
-          
+
           console.log('✅ [handleClose] Borrador guardado automáticamente con items');
-          
+
         } catch (err: any) {
           console.error('❌ [handleClose] Error guardando borrador automáticamente:', err);
           // No mostrar alert para no interrumpir el cierre
@@ -3367,7 +3387,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
     else {
       console.log('ℹ️ [handleClose] Modo creación nuevo, cerrando sin acciones');
     }
-    
+
     // ← ← ← LIMPIAR ESTADOS ← ← ←
     setItems([]);
     setDescuento(0);
@@ -3390,7 +3410,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
 
     // ← ← ← NUEVO: Resetear bandera de movimiento operativo ← ← ←
     setMovimientoOperativoRegistrado(false);
-    
+
     // ← ← ← CLAVE: Llamar onClose() DESPUÉS de todo ← ← ←
     console.log('🚪 [handleClose] Llamando a onClose()');
     onClose();
@@ -3404,7 +3424,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
   const renderizarItemCompacto = (item: ReciboItem) => {
   const tieneProfesional = item.tipo === 'servicio' && item.profesionalId;
   const tieneCita = item.tipo === 'servicio' && item.citaId;
-  
+
   return (
     <div 
       key={item.id} 
@@ -3417,32 +3437,32 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
     >
       {/* ← ← ← FILA ÚNICA CON TODA LA INFORMACIÓN ← ← ← */}
       <div className="flex items-center justify-between gap-2 text-xs">
-        
+
         {/* Código de Reserva */}
         {item.tipo === 'servicio' && item.codigoReserva && (
           <span className="font-mono text-[10px] text-blue-400 bg-blue-900/30 px-1.5 py-0.5 rounded" title={`Cita: ${item.codigoReserva}`}>
             {item.codigoReserva}
           </span>
         )}
-        
+
         {item.tipo === 'servicio' && !item.codigoReserva && item.citaId && (
           <span className="font-mono text-[10px] text-gray-500 bg-gray-900/30 px-1.5 py-0.5 rounded" title="Cita sin código disponible">
             Cita #{item.citaId}
           </span>
         )}
-        
+
         {/* ← ← ← ETIQUETA "NUEVO" PARA ITEMS AGREGADOS EN EDICIÓN ← ← ← */}
         {item.esNuevo && (
           <span className="text-[10px] text-green-400 bg-green-900/30 px-1.5 py-0.5 rounded">
             ✨ Nuevo
           </span>
         )}
-        
+
         {/* Descripción del item */}
         <span className="font-medium text-white truncate flex-1" title={item.descripcion}>
           {item.descripcion}
         </span>
-        
+
         {/* Profesional con indicador visual (solo servicios) */}
         {item.tipo === 'servicio' && (
             <span
@@ -3451,11 +3471,11 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
             }`}
             title={item.profesionalNombre || 'Click para asignar profesional'}
           >
-            {item.profesionalNombre ? '👨' : '⚠️'} 
+            {item.profesionalNombre ? '👨' : '⚠️'}
             <span className="truncate">{item.profesionalNombre || 'Asignar'}</span>
           </span>
         )}
-        
+
         {/* Cantidad × Precio = Subtotal */}
           <div className="flex items-center gap-2 text-right shrink-0" onClick={(e) => e.stopPropagation()}>
             {/* Input Cantidad */}
@@ -3478,9 +3498,9 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
               className="w-12 px-1 py-0.5 bg-gray-900 border border-gray-700 rounded text-white text-xs text-center focus:border-blue-500 focus:outline-none"
               title="Cantidad"
             />
-            
+
             <span className="text-gray-500">×</span>
-            
+
             {/* Input Precio Unitario */}
             <input
               type="number"
@@ -3501,14 +3521,14 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
               className="w-20 px-1 py-0.5 bg-gray-900 border border-gray-700 rounded text-white text-xs text-right focus:border-green-500 focus:outline-none"
               title="Precio Unitario"
             />
-            
+
             <span className="text-gray-500">=</span>
             <span className="font-semibold text-green-400 text-xs">
               {formatMoney(item.subtotal)}
             </span>
           </div>
-        
-        {/* ← ← ← BOTÓN ELIMINAR (PARA SERVICIOS Y PRODUCTOS) ← ← ← 
+
+        {/* ← ← ← BOTÓN ELIMINAR (PARA SERVICIOS Y PRODUCTOS) ← ← ←
         <button
           onClick={(e) => {
             e.stopPropagation();  // ← Evitar que se abra el modal de profesional
@@ -3528,11 +3548,11 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
           </svg>
         </button>*/}
-      
+
 
       {/* ← ← ← BOTONES DE ACCIÓN: Quitar (X) y Eliminar (🗑️) ← ← ← */}
       <div className="flex items-center gap-1 shrink-0">
-        
+
         {/* ← ← ← BOTÓN X ROJA: Quitar del recibo SIN borrar cita ← ← ← */}
        {/* <button
           onClick={(e) => {
@@ -3546,7 +3566,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>*/}
-        
+
         {/* ← ← ← BOTÓN BASURA: Eliminar item Y cita del sistema ← ← ← */}
         {/*<button
           onClick={(e) => {
@@ -3579,7 +3599,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
           </svg>
         </button>
-        
+
       </div>
 </div>
 
@@ -3645,7 +3665,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
   return (
     <div className="fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-4 overflow-y-auto">
       <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-6xl my-8 max-h-[95vh] flex flex-col">
-        
+
         {/* ← Header */}
         <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-4 rounded-t-2xl flex items-center justify-between z-10">
           <div>
@@ -3677,7 +3697,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
             )}
           </button>
         </div>
-      
+
         {/* ← Body con scroll */}
         <div className="flex-1 overflow-y-auto p-5 relative">
           {/* ← ← ← SPINNER DE CARGA MIENTRAS EDITA ← ← ← */}
@@ -3702,12 +3722,12 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
             </div>
           )}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
+
             {/* ← Columna Izquierda: Configuración y Búsqueda */}
             <div className="lg:col-span-1 space-y-5">
-              
+
               {/* Tipo de Recibo 
-             
+
                 <div className="bg-gray-900 rounded-xl p-4 border border-gray-700">
                   <label className="block text-sm font-semibold text-gray-300 mb-3">
                     📋 Tipo de Movimiento
@@ -3750,7 +3770,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     ))}
                   </div>
                 </div>*/}
-             
+
 
                 {/* ← ← ← DATOS DEL CLIENTE: GRID COMPACTO EN UNA FILA ← ← ← */}
                 {tipoRecibo === 'venta' && (
@@ -3796,7 +3816,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                               'Gasto Operativo',
                               ''
                             ];
-                            
+
                             // Solo limpiar si:
                             // 1. El valor actual es uno de los defaults
                             // 2. NO hay un cliente seleccionado (clienteSeleccionadoId es null)
@@ -3805,7 +3825,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                               setClienteTelefono('');
                               setClienteEmail('');
                             }
-                            
+
                             // Mostrar resultados si hay texto suficiente
                             if (clienteNombre.trim().length >= 2 && !valoresDefault.includes(clienteNombre.trim())) {
                               setMostrarResultadosBusqueda(true);
@@ -3924,7 +3944,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                   <label className="block text-sm font-semibold text-gray-300 mb-3">
                     🔍 Agregar Items {modoEdicion && <span className="text-green-400">(✨ Nuevos)</span>}
                   </label>
-                  
+
                   <div className="flex gap-2 mb-3">
                     <button
                       onClick={() => setSearchType('servicio')}
@@ -3947,7 +3967,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       Productos
                     </button>
                   </div>
-                  
+
                   <div className="relative">
                     <input
                       type="text"
@@ -4021,7 +4041,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       className="w-full bg-gray-800 text-white border border-gray-600 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 outline-none"
                     />
                   </div>
-                  
+
                   {/* ← ← ← LÍNEA 2: CANTIDAD Y MONTO/PRECIO ← ← ← */}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
@@ -4076,7 +4096,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       />
                     </div>
                   </div>
-                  
+
                   {/* ← ← ← LÍNEA 3: BOTÓN AGREGAR ← ← ← */}
                   <button
                     onClick={handleAgregarMovimiento}
@@ -4105,7 +4125,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
               </div>
             )}
 
-             
+
 
               {/* ← ← ← MÉTODO DE PAGO: SOLO PARA ENTRADAS Y SALIDAS ← ← ← */}
               {tipoRecibo === 'salida' && (
@@ -4154,7 +4174,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                 </div>
               )}
 
-          {/* ← ← ← NUEVO: Método de recepción por DEFECTO para ingresos (se define en cada abono) ← ← ← 
+          {/* ← ← ← NUEVO: Método de recepción por DEFECTO para ingresos (se define en cada abono) ← ← ←
           {tipoRecibo === 'entrada' && (
               <div className="bg-gray-900 rounded-xl p-4 border border-green-700/50">
                   <label className="block text-sm font-semibold text-gray-300 mb-3">
@@ -4184,7 +4204,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
         <label className="block text-sm font-semibold text-gray-300 mb-3">
             💰 Pagos Registrados ({tipoRecibo === 'entrada' ? 'Ingreso' : 'Venta'})
         </label>
-            
+
             {/* ← ← ← MOSTRAR RESUMEN DE ABONOS ← ← ← */}
             {resumenAbonos ? (
               <div className="space-y-3 mb-4">
@@ -4206,14 +4226,14 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     <br/>Elimina o ajusta abonos para habilitar la publicación.
                 </div>
             )}
-                
+
                 {/* Stats */}
                 <div className="grid grid-cols-2 gap-2 text-sm">
                   <div className="bg-gray-800 rounded p-2 text-center">
                     <p className="text-gray-500 text-xs">Abonado</p>
                     <p className="text-green-400 font-bold">{formatMoney(resumenAbonos.total_abonado)}</p>
                   </div>
-                  
+
                   {/* ← ← ← MODIFICAR ESTE BLOQUE: Agregar onClick y estilos de interacción ← ← ← */}
                   <div
                       onClick={() => {
@@ -4236,7 +4256,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                             : 'opacity-50 cursor-default'
                       }`}
                       title={
-                        hayItemsNoSincronizados 
+                        hayItemsNoSincronizados
                           ? 'Guarda los cambios del recibo primero' 
                           : resumenAbonos.saldo_pendiente > 0 
                             ? "Clic para abonar el saldo pendiente" 
@@ -4254,13 +4274,13 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     </p>
                   </div>
                 </div>
-                
+
                 {/* Porcentaje */}
                 <p className={`text-xs text-center font-medium ${
                   resumenAbonos.puede_publicar ? 'text-green-400' : 'text-orange-400'
                 }`}>
                   {resumenAbonos.puede_publicar 
-                    ? '✅ 100% abonado - Listo para publicar' 
+                    ? '✅ 100% abonado - Listo para publicar'
                     : `⏳ ${Math.round(resumenAbonos.porcentaje_abonado)}% completado`}
                 </p>
               </div>
@@ -4269,7 +4289,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                 Cargando información de abonos...
               </p>
             )}
-            
+
             {/* ← ← ← LISTA DE ABONOS REGISTRADOS (CON BOTÓN ELIMINAR) ← ← ← */}
               {/* ← ← ← LISTA DE ABONOS REGISTRADOS (CON BADGE DE ORIGEN WEB) ← ← ← */}
 {abonos.length > 0 && (
@@ -4282,7 +4302,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
         // ← ← ← DETECTAR SI ES ABONO MIGRADO DESDE PAGO WEB ← ← ←
         const esMigradoWeb = abono.notas?.includes('pago_web') || 
                             abono.referencia_externa?.toLowerCase().includes('bold');
-        
+
         return (
           <div
             key={abono.id}
@@ -4309,9 +4329,9 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                   🌐 Web
                 </span>
               )}
-              
+
               <span className="text-gray-400">{abono.metodo_pago_display}</span>
-              
+
               {/* ← ← ← MOSTRAR REFERENCIA EXTERNA CON TRUNCADO ← ← ← */}
               {abono.referencia_externa && (
                 <span 
@@ -4321,7 +4341,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                   • {abono.referencia_externa.substring(0, 15)}...
                 </span>
               )}
-              
+
               {/* ← ← ← MOSTRAR ID DEL PAGO ORIGINAL SI ESTÁ EN NOTAS ← ← ← */}
               {esMigradoWeb && abono.notas?.match(/pago_id:(\d+)/) && (
                 <span 
@@ -4331,12 +4351,12 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                   #{abono.notas.match(/pago_id:(\d+)/)?.[1]}
                 </span>
               )}
-              
+
               <span className="text-green-400 font-medium ml-auto">
                 {formatMoney(abono.monto)}
               </span>
             </div>
-            
+
             {/* ← ← ← BOTÓN ELIMINAR (🗑️) ← ← ← */}
             <button
               onClick={(e) => {
@@ -4359,8 +4379,8 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
     </div>
   </div>
 )}
-            
-            
+
+
             {/* ← ← ← BOTÓN PARA REGISTRAR NUEVO ABONO (CON VALIDACIÓN) ← ← ← */}
             {/* Antes: onClick={() => setShowAbonoModal(true)} */}
             {/* Ahora: */}
@@ -4373,7 +4393,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                 </svg>
                 💰 Registrar Pago(s)
             </button>
-            {/* ← ← ← MENSAJE INFORMATIVO CUANDO ESTÁ DESACTIVADO ← ← ← 
+            {/* ← ← ← MENSAJE INFORMATIVO CUANDO ESTÁ DESACTIVADO ← ← ←
               {hayItemsNoSincronizados && (
                 <p className="text-xs text-yellow-400 bg-yellow-900/20 px-3 py-2 rounded mt-2 border border-yellow-700/50 flex items-start gap-2">
                   <span>⚠️</span>
@@ -4382,7 +4402,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       i.id.startsWith('new-') || i.id.startsWith('cita-') || i.id.startsWith('producto-') || (modoEdicion && i.esNuevo)
                     ).length} item(s) nuevo(s)</strong> que deben guardarse primero.
                     <br />
-                    <button 
+                    <button
                       onClick={() => {
                         // Si está en modo edición, guardar; si no, publicar
                         if (modoEdicion && reciboId) {
@@ -4392,7 +4412,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                             subtotal, descuento, total, propina_total: propinaTotal,
                             propina_metodo_distribucion: propinaTotal > 0 ? propinaMetodo : null,
                             ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
-                            metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
+                            metodo_pago: tipoRecibo === 'venta' ? (metodoPago && metodoPago !== 'pendiente' ? metodoPago : null) : null,
                             session_caja: sessionCajaId,
                             cliente_nombre: clienteNombre?.trim() || 'No proporcionado',
                             cliente_telefono: clienteTelefono?.trim() || 'No proporcionado',
@@ -4422,7 +4442,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                   <h3 className="font-semibold text-white">
                     📦 Items del Recibo ({items.length})
                   </h3>
-                   ← ← ← PROPINA: UNIFICADA Y CLICKEABLE ← ← ← 
+                   ← ← ← PROPINA: UNIFICADA Y CLICKEABLE ← ← ←
                   {tipoRecibo === 'venta' && items.length > 0 && (
                     <button
                       onClick={() => {
@@ -4510,8 +4530,8 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                             ))}
                           </div>
                         </div>
-                      )}                                      
-                    
+                      )}
+
 
                       {Number(descuento) > 0 && (
                         <div className="flex justify-between text-sm text-orange-600">
@@ -4530,7 +4550,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                           className="text-left text-purple-400 hover:text-purple-300 cursor-pointer"
                           title="Click para editar propina"
                         >
-                          💎 Propina: {propinaMetodo} 
+                          💎 Propina: {propinaMetodo}
                         </button>
                         <button
                           onClick={() => {
@@ -4542,10 +4562,10 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                         >
                           {formatMoney(propinaTotal)} 
                         </button>
-                        
+
                       </div>
                     )}
-                    
+
                     {/* ← ← ← INFO: Vales descontados (ya incluidos en el precio del item) ← ← ← */}
                     {items.filter(i => i.montoNominaOriginal !== undefined).map(i => (
                       <button key={i.id} type="button" className="text-blue-400 text-sm underline block mt-2" onClick={() => {setColaNomina([]); setCostoNominaSeleccionado(i.costoFijoId!); setModalValesPendientesOpen(true);}}>
@@ -4579,7 +4599,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                         <span className="text-gray-300">TOTAL:</span>
                         <span className="text-green-400">{formatMoney(total)}</span>
                       </div>
-                      
+
                       {/* ← ← ← INDICADOR DE ESTADO DE ABONOS ← ← ← */}
                       {resumenAbonos && (
                         <div className={`text-xs mt-2 p-2 rounded ${
@@ -4588,8 +4608,8 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                             : 'bg-orange-900/30 text-orange-400'
                         }`}>
                           {resumenAbonos.puede_publicar 
-                            ? '✅ 100% abonado - Listo para publicar' 
-                            : `⏳ ${Math.round(resumenAbonos.porcentaje_abonado)}% (${formatMoney(resumenAbonos.total_abonado)} / ${formatMoney(total)})`} 
+                            ? '✅ 100% abonado - Listo para publicar'
+                            : `⏳ ${Math.round(resumenAbonos.porcentaje_abonado)}% (${formatMoney(resumenAbonos.total_abonado)} / ${formatMoney(total)})`}
                         </div>
                       )}
                     </div>                  </div>
@@ -4683,8 +4703,8 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
 
 
               </div>
-              
-               
+
+
                {/* Notas */}
                 <div className="mt-6">
                   <label className="block text-sm font-semibold text-gray-300 mb-2">
@@ -4698,7 +4718,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     placeholder="Notas adicionales para este recibo..."
                   />
                 </div>
-<div className="mt-3 flex flex-wrap gap-2 text-gray-200"><BotonInstrucciones documentoId="caja" seccion={tipoRecibo === 'salida' ? 'CAJA-08' : 'CAJA-02'} />{tipoRecibo === 'venta' && <><BotonInstrucciones documentoId="referidos" /><BotonInstrucciones documentoId="aliados" /></>}</div>
+<div className="mt-3 flex flex-wrap gap-2 text-gray-200"><BotonInstrucciones documentoId="caja" seccion={tipoRecibo === 'salida' ? 'CAJA-08' : 'CAJA-02'} />{tipoRecibo === 'venta' && <><BotonInstrucciones documentoId="citas" seccion="CITAS-02" /><BotonInstrucciones documentoId="referidos" /><BotonInstrucciones documentoId="aliados" /></>}</div>
 
 
 
@@ -4706,9 +4726,9 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
             </div>
           </div>
 
-         
 
-        
+
+
         {/*{tipoRecibo === 'venta' && estadoRecibo === 'borrador' && (
           <div className="bg-gray-900 rounded-xl p-4 border border-gray-700 mb-4">
             <div className="flex items-center justify-between gap-4">
@@ -4724,10 +4744,10 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     step="100"
                     value={montoPagar}
                     onChange={(e) => {
-                        
+
                         const valor = parseFloat(e.target.value) || 0;
                         setMontoPagar(valor);
-                        
+
                         // ← ← ← CLAVE: Marcar que el usuario editó manualmente ← ← ←
                         montoPagarEditedRef.current = true;
                         // Dentro del onChange del input de montoPagar:
@@ -4758,7 +4778,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
 
         {/* ← ← ← FOOTER CON BOTONES CONDICIONALES ← ← ← */}
         <div className="sticky bottom-0 bg-gray-900 px-6 py-4 border-t border-gray-700 rounded-b-2xl flex gap-3">
-         
+
           {/* ← Botón Cerrar del Footer (con spinner cuando carga) */}
           <button
             onClick={handleClose}
@@ -4775,7 +4795,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
               'Cerrar'
             )}
           </button>
-          
+
           {/* ← ← ← BOTONES PARA VENTAS (lógica existente con abonos) ← ← ← */}
           {tipoRecibo === 'venta' && (
             <>
@@ -4792,7 +4812,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                   {loading ? 'Guardando...' : ' Guardar Borrador'}
                 </button>
               )}
-              
+
               {/* Botón Actualizar para ventas en edición */}
               {estadoRecibo === 'borrador' && modoEdicion && reciboId && (
                 <button
@@ -4807,7 +4827,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
                       propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
                       ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
-                      metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
+                      metodo_pago: tipoRecibo === 'venta' ? (metodoPago && metodoPago !== 'pendiente' ? metodoPago : null) : null,
                       session_caja: sessionCajaId,
                       cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : '',
                       cliente_telefono: tipoRecibo === 'venta' ? (clienteTelefono?.trim() || 'No proporcionado') : '',
@@ -4823,8 +4843,8 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                   {loading ? 'Actualizando...' : '✏️ Actualizar Borrador'}
                 </button>
               )}
-              
-              {/* Botón Publicar para ventas (con validación de abonos y vales) */}              
+
+              {/* Botón Publicar para ventas (con validación de abonos y vales) */}
               <button
                 onClick={async () => {
                   if (estadoRecibo !== 'borrador' || reciboPublicadoRef.current) return;
@@ -4837,7 +4857,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     mostrarAlertaServiciosSinProfesional(validacion.serviciosSinProfesional);
                     return;
                   }
-                  
+
                   setLoading(true);
                   try {
                     const payloadBase = {
@@ -4849,14 +4869,14 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       propina_total: tipoRecibo === 'venta' ? propinaTotal : 0,
                       propina_metodo_distribucion: tipoRecibo === 'venta' && propinaTotal > 0 ? propinaMetodo : null,
                       ...(tipoRecibo === "venta" ? { distribuciones_propina_data: calcularDistribucionPropina.map(d => ({ profesional: Number(d.profesionalId), monto: Math.round(d.monto * 100) / 100 })) } : {}),
-                      metodo_pago: tipoRecibo === 'venta' ? metodoPago : null,
+                      metodo_pago: tipoRecibo === 'venta' ? (metodoPago && metodoPago !== 'pendiente' ? metodoPago : null) : null,
                       session_caja: sessionCajaId,
                       cliente_nombre: tipoRecibo === 'venta' ? (clienteNombre?.trim() || 'No proporcionado') : '',
                       cliente_telefono: tipoRecibo === 'venta' ? (clienteTelefono?.trim() || 'No proporcionado') : '',
                       cliente_email: tipoRecibo === 'venta' ? (clienteEmail?.trim() || 'No@proporcionado.com') : '',
                       notas: notasConVales() || '',
                     };
-                    
+
                     let reciboFinalId = reciboId;
                     if (modoEdicion && reciboId) {
                       const reciboActualizado = await handleActualizarReciboConPayload(payloadBase, true);
@@ -4870,14 +4890,14 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                       const nuevoRecibo = await handleGuardarConPayload(payloadBase, true);
                       reciboFinalId = nuevoRecibo.id;
                     }
-                    
+
                     // 2. Llamar al endpoint de publicar para procesar vales y cerrar el recibo
                     if (reciboFinalId) {
-                      const payloadPublicar: any = {};
+                      const payloadPublicar: any = { session_caja_id: sessionCajaId };
                       if (valesParaDescontar.length > 0) {
                         payloadPublicar.vales_ids = valesParaDescontar.map(v => v.id);
                       }
-                      
+
                       const resPublicar = await fetch(`${apiUrl}/caja/recibos/${reciboFinalId}/publicar/`, {
                         method: 'POST',
                         headers: {
@@ -4886,12 +4906,12 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                         },
                         body: JSON.stringify(payloadPublicar)
                       });
-                      
+
                       if (!resPublicar.ok) {
                         const errorPub = await resPublicar.json();
                         throw new Error(errorPub.error || errorPub.detail || 'Error al publicar el recibo');
                       }
-                      
+
                       const dataPub = await resPublicar.json();
                        reciboPublicadoRef.current = { id: reciboFinalId };
                        setEstadoRecibo('publicado');
@@ -4899,9 +4919,9 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                         console.log('✅ Vales procesados:', dataPub.vales_procesados);
                       }
                     }
-                    
+
                     /* Confirmacion exitosa omitida */;
-                    
+
                     // ← ← ← Abrir modal de Próximas Citas Sugeridas si hay citas vinculadas ← ← ←
                     // ← ← ← NUEVO: Verificar configuración antes de mostrar modal de próxima cita ← ← ←
                     const citaIds = items
@@ -4929,7 +4949,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     } else {
                       handleClose(true);
                     }
-                    
+
                   } catch (err: any) {
                     console.error('❌ Error publicando:', err);
                     alert(`❌ Error: ${err.message}`);
@@ -4963,7 +4983,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
               </button>
             </>
           )}
-          
+
          {/* ← ← ← CAMBIO: Ingresos ahora usan flujo de abonos (igual que ventas) ← ← ← */}
 {tipoRecibo === 'entrada' && (
     <button
@@ -5055,7 +5075,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
       {showAbonoModal && reciboId && (
         <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
           <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-green-700 max-h-[90vh] flex flex-col">
-            
+
             {/* ← ← ← HEADER CON BOTÓN X ← ← ← */}
             <div className="p-6 border-b border-gray-700 flex items-center justify-between">
               <div>
@@ -5067,7 +5087,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                   Registra un pago parcial del total pendiente
                 </p>
               </div>
-              
+
               {/* ← ← ← BOTÓN X PARA CERRAR SIN GUARDAR ← ← ← */}
               <button
                 // En el botón "Cancelar" del modal de abono:
@@ -5088,35 +5108,35 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
 
             {/* ← ← ← BODY CON SCROLL ← ← ← */}
             <div className="p-6 space-y-4 overflow-y-auto flex-1">
-              
+
               {/* ← ← ← RESUMEN DEL SALDO (CORREGIDO: INCLUYE PROPINA) ← ← ← */}
               <div className="bg-gray-900 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-400">Subtotal servicios:</span>
                   <span className="text-white">{formatMoney(subtotal)}</span>
                 </div>
-                
+
                 {propinaTotal > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-400">💎 Propina:</span>
                     <span className="text-purple-400">{formatMoney(propinaTotal)}</span>
                   </div>
                 )}
-                
+
                 {descuento > 0 && (
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-400">Descuento:</span>
                     <span className="text-orange-400">-{formatMoney(descuento)}</span>
                   </div>
                 )}
-                
+
                 <div className="border-t border-gray-700 pt-2 mt-2">
                   <div className="flex justify-between font-bold">
                     <span className="text-gray-300">TOTAL A PAGAR:</span>
                     <span className="text-green-400">{formatMoney(total)}</span>
                   </div>
                 </div>
-                
+
                 {/* Saldo restante para abono */}
                 {resumenAbonos && (
                   <>
@@ -5133,7 +5153,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                       />
                     </div>
                     <p className="text-xs text-gray-500 text-center">
-                      
+
                       ${Math.round(resumenAbonos.porcentaje_abonado)}% completado
                     </p>
                   </>
@@ -5186,10 +5206,10 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                         onChange={(e) => {
                           const valorRecibido = parseFloat(e.target.value) || 0;
                           setRecibido(e.target.value);
-                          
+
                           // Lógica de actualización del monto de abono
                           const saldoPendiente = resumenAbonos?.saldo_pendiente || 0;
-                          
+
                           if (valorRecibido >= saldoPendiente) {
                             // Si recibe más o igual al saldo, el abono es el saldo completo
                             setMontoAbono(saldoPendiente.toString());
@@ -5220,7 +5240,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                     <div className="flex justify-between items-center">
                       <span className="text-sm font-semibold text-gray-300">
                         {parseFloat(recibido) >= (resumenAbonos?.saldo_pendiente || 0) 
-                          ? '✅ Saldo a favor del cliente:' 
+                          ? '✅ Saldo a favor del cliente:'
                           : '⚠️ Saldo pendiente restante:'}
                       </span>
                       <span className={`text-lg font-bold ${
@@ -5283,7 +5303,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
 
             {/* ← ← ← FOOTER CON ACCIONES ← ← ← */}
             <div className="p-6 border-t border-gray-700 flex gap-3">
-              
+
               {/* ← ← ← BOTÓN CANCELAR: Cierra modal SIN registrar nada ← ← ← */}
               <button
                 onClick={() => {
@@ -5298,32 +5318,32 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
               >
                 ❌ Cancelar
               </button>
-              
+
               {/* ← ← ← BOTÓN REGISTRAR: SOLO registra abono, NO publica ← ← ← */}
            <button
             onClick={async () => {
-              
+
               const montoNum = parseFloat(montoAbono);
-              
+
               // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
               // ← ← ← CORRECCIÓN: Calcular saldo disponible excluyendo abono en edición ← ← ←
               // ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ← ←
-              
+
               const totalAbonado = resumenAbonos?.total_abonado || 0;
-              
+
               // Buscar el abono que se está editando
               const abonoEditando = abonoEditandoId 
                 ? abonos.find(a => String(a.id) === String(abonoEditandoId)) 
                 : null;
-              
+
               const montoAbonoEditando = abonoEditando ? parseFloat(abonoEditando.monto.toString()) : 0;
-              
+
               // Calcular total de OTROS abonos (excluyendo el que se está editando)
               const otrosAbonos = totalAbonado - montoAbonoEditando;
-              
+
               // Calcular máximo permitido: total recibo - otros abonos
               const maxAbono = total - otrosAbonos;
-              
+
               // Validaciones
               if (isNaN(montoNum) || montoNum <= 0) {
                 alert('⚠️ Ingresa un monto válido mayor a 0');
@@ -5338,7 +5358,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                 alert(`⚠️ El monto excede el saldo pendiente (${formatMoney(maxAbono)})`);
                 return;
               }
-              
+
               setLoading(true);
               setMontoAbono('');
                   setRecibido('');
@@ -5346,7 +5366,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
               try {
                 // ← ← ← SOLO REGISTRAR ABONO ← ← ←
                 await handleRegistrarAbono();
-                
+
               } catch (err: any) {
                 console.error('❌ Error registrando abono:', err);
                 alert(`❌ Error: ${err.message}`);
@@ -5382,7 +5402,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
             )}
           </button>
             </div>
-            
+
           </div>
         </div>
       )}
@@ -5396,7 +5416,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                 Total propina: {formatMoney(propinaTotal)}
               </p>
             </div>
-            
+
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-gray-300 mb-2">
@@ -5415,7 +5435,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                   placeholder="0"
                 />
               </div>
-              
+
               <div>
                 <label className="block text-sm font-semibold text-gray-300 mb-2">
                   Método de distribución
@@ -5451,7 +5471,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                 <p className="text-sm font-semibold text-gray-300 mb-3">
                   {propinaMetodo === 'manual' ? 'Asignar montos:' : 'Vista previa:'}
                 </p>
-                
+
                 {calcularDistribucionPropina.length === 0 ? (
                   <p className="text-sm text-gray-500 text-center py-4">
                     No hay profesionales con servicios para distribuir propina
@@ -5461,7 +5481,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                     {calcularDistribucionPropina.map((dist, index) => (
                       <div key={dist.profesionalId} className="flex items-center justify-between text-sm">
                         <span className="text-gray-400">{dist.nombre}</span>
-                        
+
                         {propinaMetodo === 'manual' ? (
                           <div className="flex items-center gap-1">
                             <span className="text-xs text-gray-500">$</span>
@@ -5497,7 +5517,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                     ))}
                   </div>
                 )}
-                
+
                 {propinaMetodo === 'manual' && propinaDistribucion.length > 0 && (
                   <div className="mt-3 pt-3 border-t border-gray-700 text-xs text-gray-500 flex justify-between">
                     <span>Total asignado:</span>
@@ -5514,7 +5534,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                 )}
               </div>
             </div>
-            
+
             <div className="p-6 border-t border-gray-700 flex gap-3">
               <button
                 onClick={() => setShowPropinaModal(false)}
@@ -5542,7 +5562,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
           </div>
         </div>
       )}
-      
+
       {showCitasModal && (
         <CitasPendientesModal
           isOpen={showCitasModal}
@@ -5552,7 +5572,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
           token={token}
         />
       )}
-     
+
       {/* ← ← ← MODAL: Calcular y Pagar Comisiones ← ← ← */}
       {modalComisionesOpen && (  // ← ← ← USAR LA PROP, NO UNA VARIABLE LOCAL
         <CalcularComisionesModal
@@ -5562,24 +5582,24 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
             if (onModalComisionesClose) {
               onModalComisionesClose();
             }
-            
+
           }}
           onPagoExitoso={(reciboCodigo: string) => {  // ← ← ← parámetro correcto
             console.log('✅ Comisiones pagadas:', reciboCodigo);
-            
+
             // Recargar datos de caja
             if (typeof onComisionesPagadas === 'function') {
               onComisionesPagadas();
             }
-            
+
             // Mostrar confirmación
             /* Confirmacion exitosa omitida */;
-            
+
             // Cerrar modal de comisiones
             if (onModalComisionesClose) {
               onModalComisionesClose();
             }
-            
+
           }}
           apiUrl={apiUrl}
           token={token}
@@ -5606,7 +5626,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
             Gestiona comisiones de referidos para este recibo
           </p>
         </div>
-        <button 
+        <button
           onClick={() => setShowPlanReferidoModal(false)}
           className="text-gray-400 hover:text-white"
         >
@@ -5651,7 +5671,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
             </svg>
           </div>
         </button>
-     
+
         {/* OPCIÓN 2: Comisión de referente (FLUJO B) */}
         <button
           onClick={async () => {
@@ -5669,7 +5689,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                        !badgesReferido.some(b => b.itemId === itemIdNum);
               }
             );
-            
+
             if (serviciosDisponibles.length === 0) {
               alert(
                 '⚠️ No hay servicios disponibles para aplicar comisiones.\n\n' +
@@ -5680,7 +5700,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
               );
               return;
             }
-            
+
             setShowPlanReferidoModal(false);
             // ← ← ← NUEVO: Recargar comisiones (ya filtra las aplicadas gracias al backend) ← ← ←
             await cargarComisionesPendientes(clienteSeleccionadoId);
@@ -5745,7 +5765,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
             Cliente actual (referido): <span className="text-blue-400 font-semibold">{clienteNombre}</span>
           </p>
         </div>
-        <button 
+        <button
           onClick={() => setShowReferidoPorModal(false)}
           className="text-gray-400 hover:text-white"
         >
@@ -5923,7 +5943,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
             )}
           </p>
         </div>
-        <button 
+        <button
           onClick={() => setShowComisionesPendientesModal(false)}
           className="text-gray-400 hover:text-white"
         >
@@ -6043,7 +6063,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
             </p>
           )}
         </div>
-        <button 
+        <button
           onClick={() => setShowSeleccionServicioModal(false)}
           className="text-gray-400 hover:text-white"
         >
@@ -6058,7 +6078,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
   <p className="text-xs text-gray-400 mb-3">
     Selecciona el servicio al que se aplicará el descuento del {comisionSeleccionada.porcentaje_comision}%:
   </p>
-  
+
   {/* ← ← ← NUEVO: Calcular servicios disponibles UNA SOLA VEZ ← ← ← */}
   {(() => {
     const serviciosDisponibles = items.filter(i => {
@@ -6102,7 +6122,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
           const porcentaje = parseFloat(comisionSeleccionada?.porcentaje_comision || '0');
           const descuentoCalculado = (item.subtotal * porcentaje) / 100;
           const isSelected = servicioSeleccionadoParaAplicar?.id === item.id;
-          
+
           return (
             <button
               key={item.id}
@@ -6254,12 +6274,12 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
     <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] overflow-hidden border-2 border-gray-700" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-between p-4 border-b border-gray-700">
         <h3 className="text-lg font-bold text-white">👥 Seleccionar Cliente</h3>
-        <button 
+        <button
           onClick={() => {
             setShowClientModal(false);
             // ← ← ← NUEVO: Resetear bandera al cerrar ← ← ←
             setBuscandoClienteReferente(false);
-          }} 
+          }}
           className="text-gray-400 hover:text-white"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -6343,7 +6363,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono</label>
+          <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono *</label>
           <input
             type="tel"
             value={nuevoClienteData.telefono}
@@ -6353,7 +6373,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
           />
         </div>
         <div>
-          <label className="block text-xs font-semibold text-gray-400 mb-1">Email</label>
+          <label className="block text-xs font-semibold text-gray-400 mb-1">Email (opcional)</label>
           <input
             type="email"
             value={nuevoClienteData.email}
@@ -6367,7 +6387,7 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
         <button onClick={() => setShowRegisterModal(false)} className="flex-1 py-3 bg-gray-700 text-white rounded-lg font-semibold hover:bg-gray-600 transition-colors">
           Cancelar
         </button>
-        <button onClick={handleGuardarNuevoCliente} className="flex-1 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors">
+        <button onClick={handleGuardarNuevoCliente} disabled={guardandoCliente} className="flex-1 py-3 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors">
           ✅ Agregar
         </button>
       </div>
@@ -6391,8 +6411,8 @@ Falta: ${formatMoney(resumenAbonos?.saldo_pendiente || 0)}`);
                 handleClose(); // Cierra el modal principal de caja tras guardar exitosamente
               }}
             />
-       
-       
+
+
       {/* ← ← ← NUEVO: Modal de Vales Pendientes para Nómina ← ← ← */}
       <ModalValesPendientes
         isOpen={modalValesPendientesOpen}

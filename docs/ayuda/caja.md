@@ -76,7 +76,7 @@ Pulsa Generar Recibo. No se admite un neto negativo ni una liquidación sin comi
 Para corregir el medio de pago utiliza el control disponible del comprobante. Para corregir conceptos liquidados, revisa la anulación y sus efectos sobre comisiones, propinas y vales antes de confirmar.
 
 ### CAJA-08 — Vales y anticipos
-En Nuevo Vale, selecciona Profesional, Monto, Sesión de Caja y Método de Pago. Revisa el disponible y las advertencias: el formulario indica un límite del 50% del saldo ganado del mes. Completa las notas y confirma. Comprueba el vale pendiente.
+En Nuevo Vale, selecciona Profesional, Monto, Sesión de Caja y Método de Pago. Revisa el disponible y las advertencias: el formulario muestra el 50% del saldo ganado del mes como referencia, no como límite obligatorio. Completa las notas y confirma. Comprueba el vale pendiente.
 Para nómina fija, utiliza Nuevo anticipo de nómina fija, selecciona el empleado asociado al costo fijo de nómina del mes, registra Monto, Método de Pago y Notas. Confirma. El anticipo se descontará al liquidar la nómina mensual.
 Consulta los vales pendientes y corrige el método de pago mediante el control del vale. Antes de anular un movimiento, revisa los efectos informados por el sistema.
 

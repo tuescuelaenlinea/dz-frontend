@@ -52,31 +52,6 @@ useEffect(() => {
     }
   }, []);
 
-    // ← ← ← NUEVA FUNCIÓN: Activar pantalla completa ← ← ←
-  const activarFullscreen = async () => {
-    try {
-      const elem = document.documentElement as any;
-      
-      if (elem.requestFullscreen) {
-        await elem.requestFullscreen();
-      } else if (elem.webkitRequestFullscreen) {
-        // Safari
-        await elem.webkitRequestFullscreen();
-      } else if (elem.msRequestFullscreen) {
-        // IE/Edge
-        await elem.msRequestFullscreen();
-      } else if (elem.mozRequestFullScreen) {
-        // Firefox
-        await elem.mozRequestFullScreen();
-      }
-      
-      console.log('✅ Pantalla completa activada');
-    } catch (err) {
-      console.warn('⚠️ No se pudo activar pantalla completa:', err);
-      // No lanzar error, el login debe continuar aunque falle el fullscreen
-    }
-  };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -115,9 +90,6 @@ useEffect(() => {
       localStorage.setItem('admin_token', token);
       localStorage.setItem('admin_user', JSON.stringify(userData));
       localStorage.removeItem('user_permisos');
-
-      // ← ← ← NUEVO: Activar pantalla completa ANTES de redirigir ← ← ←
-      await activarFullscreen();
 
       // 4. Redirigir al panel profesional
       window.location.href = '/admin/profesional';

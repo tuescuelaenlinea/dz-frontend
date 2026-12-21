@@ -1,6 +1,7 @@
 // components/admin/agenda/CitaDetailPanel.tsx
 'use client';
 
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { sumarMinutosHora, formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect, useMemo } from 'react';
 import { Cita } from './types';
@@ -81,6 +82,18 @@ export default function CitaDetailPanel({
 }: CitaDetailPanelProps) {
   
   // ← ← ← ESTADOS PARA EL MODAL DE CLIENTES ← ← ←
+  const [estadoEliminacion, setEstadoEliminacion] = useState<{ permitido: boolean; motivo: string; citaId: number } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    setEstadoEliminacion(null);
+    fetch(`${apiUrl}/citas/${cita.id}/estado-eliminacion/`, { headers: token ? { Authorization: `Bearer ${token}` } : {}, signal: controller.signal })
+      .then(async res => { if (!res.ok) throw new Error("Consulta fallida"); return res.json(); })
+      .then(data => { if (!controller.signal.aborted) setEstadoEliminacion({ ...data, citaId: cita.id }); })
+      .catch(() => { if (!controller.signal.aborted) setEstadoEliminacion({ permitido: false, motivo: "No se pudo verificar el recibo. Reabra la cita.", citaId: cita.id }); });
+    return () => controller.abort();
+  }, [apiUrl, token, cita.id]);
+  const motivoEliminar = estadoEliminacion?.citaId !== cita.id ? "Verificando recibo asociado..." : !estadoEliminacion.permitido ? estadoEliminacion.motivo : Number(cita.pago_acumulado || 0) > 0 || cita.pago_estado === "pagado" ? "La cita tiene pagos registrados." : "";
+
   const [showClientModal, setShowClientModal] = useState(false);
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [clienteSearchTerm, setClienteSearchTerm] = useState('');
@@ -138,6 +151,9 @@ export default function CitaDetailPanel({
   const loadClientes = async () => {
     try {
       setLoadingClientes(true);
+      const citasPromise = fetch(`${apiUrl}/citas/`, {
+        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+      });
       const usuariosRes = await fetch(`${apiUrl}/usuarios/`, {
         headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       });
@@ -157,9 +173,7 @@ export default function CitaDetailPanel({
         }));
       }
       
-      const citasRes = await fetch(`${apiUrl}/citas/`, {
-        headers: token ? { 'Authorization': `Bearer ${token}` } : {}
-      });
+      const citasRes = await citasPromise;
       
       let clientesNoRegistrados: Cliente[] = [];
       if (citasRes.ok) {
@@ -246,14 +260,25 @@ export default function CitaDetailPanel({
     }
   }, [showServiceModal]);
 
-  const clientesFiltrados = useMemo(() => {
-    if (!clienteSearchTerm.trim()) return clientes;
-    return clientes.filter(c => 
-      c.nombre.toLowerCase().includes(clienteSearchTerm.toLowerCase()) ||
-      c.telefono.includes(clienteSearchTerm) ||
-      c.email.toLowerCase().includes(clienteSearchTerm.toLowerCase())
-    );
-  }, [clientes, clienteSearchTerm]);
+  const [clientesBusqueda, setClientesBusqueda] = useState<Cliente[]>([]);
+  useEffect(() => {
+    const termino = clienteSearchTerm.trim();
+    setClientesBusqueda([]);
+    if (!showClientModal || termino.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${apiUrl}/clientes/registrar/?search=${encodeURIComponent(termino)}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        if (!res.ok) throw new Error('Error consultando clientes');
+        const data = await res.json();
+        if (!controller.signal.aborted) setClientesBusqueda((data.results || []).map((u: any) => ({ id: u.id, nombre: [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username, telefono: u.telefono || '', email: u.email || '', esRegistrado: true, userId: u.id })));
+      } catch (err) {
+        if (!controller.signal.aborted) console.error('Error consultando clientes', err);
+      }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [clienteSearchTerm, showClientModal, apiUrl, token]);
+  const clientesFiltrados = clienteSearchTerm.trim() ? clientesBusqueda : clientes;
 
   const serviciosFiltrados = useMemo(() => {
     return serviciosDisponibles.filter((servicio: any) => {
@@ -313,12 +338,23 @@ export default function CitaDetailPanel({
   };
 
   const handleGuardarNuevoCliente = async () => {
-    if (!nuevoClienteData.nombre.trim()) {
-      alert('⚠️ El nombre es requerido');
+    if (!nuevoClienteData.nombre.trim() || !nuevoClienteData.telefono.trim()) {
+      alert('Nombre y telefono son obligatorios');
       return;
     }
 
     try {
+      const registro = await fetch(`${apiUrl}/clientes/registrar/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(nuevoClienteData)
+      });
+      const datos = await registro.json();
+      if (!registro.ok || !datos.usuario?.id) {
+        alert(datos.error || 'No se pudo registrar el cliente');
+        return;
+      }
+      const usuario = datos.usuario;
       const res = await fetch(`${apiUrl}/citas/${cita.id}/`, {
         method: 'PATCH',
         headers: {
@@ -326,10 +362,10 @@ export default function CitaDetailPanel({
           ...(token ? { 'Authorization': `Bearer ${token}` } : {})
         },
         body: JSON.stringify({
-          cliente_nombre: nuevoClienteData.nombre.trim(),
-          cliente_telefono: nuevoClienteData.telefono.trim(),
-          cliente_email: nuevoClienteData.email.trim().toLowerCase(),
-          cliente: null
+          cliente_nombre: [usuario.first_name, usuario.last_name].filter(Boolean).join(' '),
+          cliente_telefono: usuario.telefono || '',
+          cliente_email: usuario.email || '',
+          cliente: usuario.id
         })
       });
 
@@ -342,7 +378,7 @@ export default function CitaDetailPanel({
         alert(`✅ Cliente "${nuevoClienteData.nombre}" agregado a la cita`);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al agregar el cliente: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al agregar el cliente: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error agregando nuevo cliente:', err);
@@ -370,7 +406,7 @@ export default function CitaDetailPanel({
         setShowServiceModal(false);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al actualizar el servicio: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al actualizar el servicio: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error actualizando servicio:', err);
@@ -397,7 +433,7 @@ export default function CitaDetailPanel({
         setShowProfessionalModal(false);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al actualizar el profesional: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al actualizar el profesional: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error actualizando profesional:', err);
@@ -433,7 +469,7 @@ export default function CitaDetailPanel({
         setShowDateModal(false);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al actualizar la fecha: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al actualizar la fecha: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error actualizando fecha:', err);
@@ -502,7 +538,7 @@ export default function CitaDetailPanel({
         setDisponibilidad(null);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al actualizar la hora: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al actualizar la hora: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error actualizando hora:', err);
@@ -539,7 +575,7 @@ export default function CitaDetailPanel({
         setShowPriceModal(false);
       } else {
         const errorData = await res.json().catch(() => ({}));
-        alert(`Error al actualizar el valor: ${errorData.detail || 'Error desconocido'}`);
+        alert(`Error al actualizar el valor: HTTP ${res.status}: ${errorData.detail || JSON.stringify(errorData)}`);
       }
     } catch (err) {
       console.error('Error actualizando precio:', err);
@@ -551,6 +587,7 @@ export default function CitaDetailPanel({
 
   // ← ← ← NUEVO: MANEJAR ELIMINACIÓN DE CITA (BLINDADO CON LOGS) ← ← ←
   const handleEliminarCita = async () => {
+    if (motivoEliminar) { alert(motivoEliminar); return; }
     console.log("🔥 [handleEliminarCita] 1. Función iniciada. Cita ID:", cita.id);
     
     try {
@@ -684,9 +721,9 @@ export default function CitaDetailPanel({
       <div className="w-80 bg-white border-l border-gray-200 flex flex-col h-full overflow-hidden">
         {/* Header */}
         <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between bg-gray-50">
-          <h3 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+          <div className="flex items-center justify-between gap-2 flex-wrap"><h3 className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
             Detalles de la Cita
-          </h3>
+          </h3><BotonInstrucciones documentoId="citas" seccion="CITAS-08" /></div>
           <button
             onClick={onClose}
             className="p-1 hover:bg-gray-200 rounded transition-colors"
@@ -992,13 +1029,14 @@ export default function CitaDetailPanel({
               console.log("🖱️ [BOTON] Click detectado en 'Eliminar Cita'");
               handleEliminarCita();
             }}
-            className="w-full py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg font-medium transition-colors text-xs flex items-center justify-center gap-2 cursor-pointer"
+            disabled={!!motivoEliminar} title={motivoEliminar || "Eliminar cita"} className="w-full py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg font-medium transition-colors text-xs flex items-center justify-center gap-2 cursor-pointer disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
             </svg>
             Eliminar Cita
           </button>
+          {motivoEliminar && <p className="text-xs text-gray-600 text-center">{motivoEliminar}</p>}
         </div>
       </div>
 
@@ -1025,15 +1063,7 @@ export default function CitaDetailPanel({
               />
             </div>
             <div className="overflow-y-auto max-h-96 p-2">
-              {loadingClientes ? (
-                <div className="flex items-center justify-center py-8 text-gray-400">
-                  <svg className="animate-spin h-6 w-6 mr-2" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                  </svg>
-                  Cargando clientes...
-                </div>
-              ) : (
+              {loadingClientes && <div className="text-xs text-gray-400 p-2">Cargando clientes...</div>}
                 <>
                   <button
                     onClick={handleNuevoCliente}
@@ -1077,7 +1107,7 @@ export default function CitaDetailPanel({
                     </div>
                   )}
                 </>
-              )}
+
             </div>
           </div>
         </div>
@@ -1108,7 +1138,7 @@ export default function CitaDetailPanel({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Teléfono *</label>
                 <input
                   type="tel"
                   value={nuevoClienteData.telefono}
@@ -1118,7 +1148,7 @@ export default function CitaDetailPanel({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1">Email</label>
+                <label className="block text-xs font-semibold text-gray-400 mb-1">Email (opcional)</label>
                 <input
                   type="email"
                   value={nuevoClienteData.email}

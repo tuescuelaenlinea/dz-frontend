@@ -1,9 +1,10 @@
 'use client';
+import { enviarVale, recuperarValePendiente, type ValeOperacion } from '@/lib/valeOperacion';
 import { formatFechaColombia } from "@/lib/dateUtils";
 import { getProfesionalesNominaActual } from '@/lib/api/costosFijos';
 
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import ProfesionalReciboModal from '@/components/admin/ProfesionalReciboModal';
 
 // ← ← ← INTERFACES ← ← ←
@@ -481,7 +482,27 @@ const cargarVales = async () => {
   }, [nuevoVale.profesional, nuevoVale.monto]);
 
   // ← Crear nuevo vale
+  const creandoValeRef = useRef(false);
+  const operacionValeRef = useRef<ValeOperacion | null>(null);
   const handleCrearVale = async () => {
+    if (creandoValeRef.current) return;
+    try {
+      const pendiente = recuperarValePendiente(`${apiUrl}/caja/vales/`, { Authorization: `Bearer ${token}` }, false);
+      if (pendiente) {
+        operacionValeRef.current = pendiente.operacion;
+        const d = pendiente.formulario;
+        const actual = nuevoVale;
+        if (String(actual.profesional) !== d.profesional || Number(actual.monto) !== Number(d.monto) || String(actual.session_caja) !== d.session_caja || actual.metodo_pago !== d.metodo_pago || (actual.notas || '') !== d.notas || Boolean(actual.notificar_whatsapp) !== d.notificar_whatsapp) {
+          if (confirm('Vale pendiente de confirmar. Profesional #' + d.profesional + ', valor $' + d.monto + ', medio ' + d.metodo_pago + ', notas: ' + d.notas + '. ¿Recuperar los datos originales?')) {
+            setNuevoVale(prev => ({ ...prev, ...d }));
+          }
+          return;
+        }
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'No se pudo recuperar la operacion pendiente.');
+      return;
+    }
     if (!nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja) {
       alert('⚠️ Completa todos los campos obligatorios');
       return;
@@ -491,17 +512,15 @@ const cargarVales = async () => {
       alert('⚠️ Ingresa un monto válido mayor a 0');
       return;
     }
-    const validacion = await validarSaldoProfesional(nuevoVale.profesional, montoNum);
+    creandoValeRef.current = true;
+    setLoadingVale(true);
+    try {
+    const validacion = operacionValeRef.current ? { valido: true } : await validarSaldoProfesional(nuevoVale.profesional, montoNum);
     if (!validacion) {
       alert('⚠️ No se pudo validar el saldo. Intenta nuevamente.');
       return;
     }
-    if (validacion.excedido) {
-      alert(`⚠️ El monto excede el saldo disponible ($${validacion.disponible?.toLocaleString('es-CO') || 'N/A'})`);
-      return;
-    }
-    setLoadingVale(true);
-    try {
+
       const payload = {
         profesional: parseInt(nuevoVale.profesional),
         monto: montoNum,
@@ -510,20 +529,8 @@ const cargarVales = async () => {
         notas: nuevoVale.notas || '',
         notificacion_whatsapp_enviada: nuevoVale.notificar_whatsapp
       };
-      const res = await fetch(`${apiUrl}/caja/vales/`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'Authorization': `Bearer ${token}` } : {})
-        },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(Object.entries(error || {}).map(([campo, valor]) => campo + ': ' + (typeof valor === 'string' ? valor : Array.isArray(valor) ? valor.join('; ') : JSON.stringify(valor))).join(' | ') || 'Error creando vale');
-      }
-      const valeCreado = await res.json();
-      if (nuevoVale.notificar_whatsapp) {
+      const { vale: valeCreado, nuevo: valeNuevo } = await enviarVale(operacionValeRef, `${apiUrl}/caja/vales/`, { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, payload);
+      if (valeNuevo && nuevoVale.notificar_whatsapp) {
         try {
           await fetch(`${apiUrl}/caja/vales/${valeCreado.id}/notificar/`, {
             method: 'POST',
@@ -553,6 +560,7 @@ const cargarVales = async () => {
       console.error('❌ Error creando vale:', err);
       alert(`❌ Error: ${err.message}`);
     } finally {
+      creandoValeRef.current = false;
       setLoadingVale(false);
     }
   };
@@ -1283,14 +1291,15 @@ const cargarVales = async () => {
                     placeholder="0"
                   />
                 </div>
+                {Number(nuevoVale.monto) > 500000 && (<p className="mt-2 text-xs text-yellow-400">El vale supera la referencia de $500.000. Puedes continuar.</p>)}
                 {/* Validación de saldo */}
                 {validacionSaldo && (
                   <div className={`mt-2 text-xs p-2 rounded ${
                     validacionSaldo.excedido
-                      ? 'bg-red-900/30 text-red-400 border border-red-700'
+                      ? 'bg-yellow-900/30 text-yellow-400 border border-yellow-700'
                       : 'bg-green-900/30 text-green-400 border border-green-700'
                   }`}>
-                    <p>💡 Límite: 50% del saldo ganado del mes</p>
+                    <p>💡 Referencia: 50% del saldo ganado del mes</p>
                     <p>
                       Disponible: {
                         validacionSaldo.disponible !== null
@@ -1299,7 +1308,7 @@ const cargarVales = async () => {
                       }
                     </p>
                     {validacionSaldo.excedido && (
-                      <p className="font-semibold mt-1">⚠️ Monto excede el límite</p>
+                      <p className="font-semibold mt-1">⚠️ Monto supera el límite recomendado. Puedes continuar.</p>
                     )}
                   </div>
                 )}
@@ -1376,7 +1385,7 @@ const cargarVales = async () => {
               </button>
               <button
                 onClick={handleCrearVale}
-                disabled={loadingVale || !nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja || validacionSaldo?.excedido}
+                disabled={loadingVale || !nuevoVale.profesional || !nuevoVale.monto || !nuevoVale.session_caja}
                 className="flex-1 py-3 bg-orange-600 hover:bg-orange-700 text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {loadingVale ? (

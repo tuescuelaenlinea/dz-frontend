@@ -255,7 +255,7 @@ export default function ProximaCitaSugeridaModal({
     try {
       // Buscar historial de citas del cliente con este servicio
       const historialRes = await fetch(
-        `${apiUrl}/citas/?cliente=${clienteId}&servicio=${servicioId}&estado=completada&page_size=10`,
+        `${apiUrl}/citas/historial-frecuencia/?cliente=${clienteId}&servicio=${servicioId}`,
         { headers: token ? { 'Authorization': `Bearer ${token}` } : {} }
       );
 
@@ -467,7 +467,7 @@ export default function ProximaCitaSugeridaModal({
       setLoading(true);
 
       // ← ← ← NUEVO: Usar endpoint específico que crea usuario + perfil
-      const res = await fetch(`${apiUrl}/fidelizacion/crear-cliente/`, {
+      const res = await fetch(`${apiUrl}/clientes/registrar/`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -616,14 +616,25 @@ export default function ProximaCitaSugeridaModal({
   // ==========================================
   // FILTROS
   // ==========================================
-  const clientesFiltrados = useMemo(() => {
-    if (!clienteSearchTerm.trim()) return clientes;
-    return clientes.filter(c => 
-      c.nombre.toLowerCase().includes(clienteSearchTerm.toLowerCase()) ||
-      c.telefono.includes(clienteSearchTerm) ||
-      c.email.toLowerCase().includes(clienteSearchTerm.toLowerCase())
-    );
-  }, [clientes, clienteSearchTerm]);
+  const [clientesBusqueda, setClientesBusqueda] = useState<Cliente[]>([]);
+  useEffect(() => {
+    const termino = clienteSearchTerm.trim();
+    setClientesBusqueda([]);
+    if (!showClientModal || termino.length < 2) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(`${apiUrl}/clientes/registrar/?search=${encodeURIComponent(termino)}`, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        if (!res.ok) throw new Error('Error consultando clientes');
+        const data = await res.json();
+        if (!controller.signal.aborted) setClientesBusqueda((data.results || []).map((u: any) => ({ id: u.id, nombre: [u.first_name, u.last_name].filter(Boolean).join(' ') || u.username, telefono: u.telefono || '', email: u.email || '', esRegistrado: true, userId: u.id })));
+      } catch (err) {
+        if (!controller.signal.aborted) console.error('Error consultando clientes', err);
+      }
+    }, 300);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [clienteSearchTerm, showClientModal, apiUrl, token]);
+  const clientesFiltrados = clienteSearchTerm.trim() ? clientesBusqueda : clientes;
 
   const serviciosFiltrados = useMemo(() => {
     if (!busquedaServicio.trim()) return serviciosDisponibles;

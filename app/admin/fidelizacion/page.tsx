@@ -67,12 +67,12 @@ const fetchConAuth = async (url: string, options: RequestInit = {}) => {
     ...options.headers,
   };
 
-  const res = await fetch(`https://api.dzsalon.com/api${url}`, { ...options, headers });
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'https://api.dzsalon.com/api'}${url}`, { ...options, headers });
 
   if (res.status === 401) {
     console.error('🔒 Error 401: No autorizado. Verifica que hayas iniciado sesión como admin.');
   }
-  
+
   return res.json();
 };
 
@@ -84,7 +84,7 @@ export default function FidelizacionPage() {
   const [clientes, setClientes] = useState<ClienteFidelizacion[]>([]);
   const [historial, setHistorial] = useState<HistorialAutomatizacion[]>([]);
   const [plantillas, setPlantillas] = useState<PlantillaMensaje[]>([]);
-  
+
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCliente, setSelectedCliente] = useState<ClienteFidelizacion | null>(null);
   const [loading, setLoading] = useState(true);
@@ -100,7 +100,7 @@ export default function FidelizacionPage() {
           fetchConAuth('/fidelizacion/historial/'),
           fetchConAuth('/fidelizacion/plantillas/'),
         ]);
-        
+
         setDashboard(dashRes);
         setClientes(clientesRes.results || []);
         setHistorial(histRes.results || []);
@@ -136,11 +136,11 @@ export default function FidelizacionPage() {
       if (response.whatsapp_link) {
         // Abrir WhatsApp Web/App en nueva pestaña
         window.open(response.whatsapp_link, '_blank');
-        
+
         // Recargar historial para mostrar el nuevo registro
         const histRes = await fetchConAuth('/fidelizacion/historial/');
         setHistorial(histRes.results || []);
-        
+
         /* Confirmacion exitosa omitida */;
       } else {
         alert(`❌ Error: ${response.error || 'No se pudo generar el enlace'}`);
@@ -165,7 +165,7 @@ export default function FidelizacionPage() {
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-8">
       <div className="max-w-7xl mx-auto space-y-6">
-        
+
         {/* Header */}
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Fidelización de Clientes</h1>
@@ -206,7 +206,7 @@ export default function FidelizacionPage() {
         </div>
 
          <HistorialCitasSection 
-          apiUrl="https://api.dzsalon.com/api" 
+          apiUrl={process.env.NEXT_PUBLIC_API_URL || 'https://api.dzsalon.com/api'}
           token={localStorage.getItem('admin_token')} 
         />
 
@@ -367,7 +367,7 @@ function WhatsAppModal({ isOpen, onClose, cliente, plantillas, onSend }: {
     if (plantillas.length > 0) {
       const defaultPlantilla = plantillas.find(p => p.es_default) || plantillas[0];
       setSelectedPlantilla(defaultPlantilla.id);
-      
+
       const rawMsg = defaultPlantilla.contenido;
       const preview = rawMsg
         .replace('{nombre}', cliente.cliente_nombre)
@@ -375,7 +375,7 @@ function WhatsAppModal({ isOpen, onClose, cliente, plantillas, onSend }: {
         .replace('{fecha}', formatFechaColombia(cliente.fecha_sugerida))
         .replace('{estilista}', cliente.profesional_nombre || 'nuestro equipo')
         .replace('{dias}', String(cliente.dias_para_cita));
-      
+
       setMensaje(preview);
     }
   }, [cliente, plantillas]);

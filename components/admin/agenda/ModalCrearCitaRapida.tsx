@@ -1,5 +1,6 @@
 // components/admin/agenda/ModalCrearCitaRapida.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { sumarMinutosHora } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
@@ -161,7 +162,7 @@ export default function ModalCrearCitaRapida({
       <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border-2 border-gray-700">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-700">
-          <h3 className="text-lg font-bold text-white">Crear Cita Rápida</h3>
+          <div className="flex items-center justify-between gap-2 flex-wrap"><h3 className="text-lg font-bold text-white">Crear Cita Rápida</h3><BotonInstrucciones documentoId="citas" seccion="CITAS-04" /></div>
           <button
             onClick={onClose}
             className="p-2 hover:bg-gray-700 rounded-lg transition-colors"
