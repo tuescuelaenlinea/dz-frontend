@@ -1,5 +1,6 @@
 // components/admin/caja/ModalValesPendientes.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { formatFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
@@ -116,7 +117,7 @@ export default function ModalValesPendientes({
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                🎫 Vales Pendientes de {profesionalNombre}
+                🎫 Vales Pendientes de {profesionalNombre} <BotonInstrucciones documentoId="vales-liquidaciones" seccion="VAL-08" />
               </h3>
               <p className="text-sm text-blue-300 mt-1">
                 Selecciona los vales a descontar de este pago de nómina

@@ -1,6 +1,7 @@
 
 // app/admin/caja/vales/page.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { enviarVale, recuperarValePendiente, type ValeOperacion } from '@/lib/valeOperacion';
 import { formatFechaColombia } from "@/lib/dateUtils";
 import { getProfesionalesNominaActual } from '@/lib/api/costosFijos';
@@ -398,7 +399,7 @@ export default function ValesPage() {
             <h1 className="text-2xl font-bold">🎫 Gestión de Vales</h1>
             <p className="text-sm opacity-90 mt-1">Anticipos a empleados</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex gap-3 items-center flex-wrap"><BotonInstrucciones documentoId="vales-liquidaciones" />
             <button
               onClick={() => router.push('/admin')}
               className="px-4 py-2 text-white/80 hover:text-white font-medium"

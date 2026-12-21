@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { enviarVale, recuperarValePendiente, type ValeOperacion } from '@/lib/valeOperacion';
 import { formatFechaColombia } from "@/lib/dateUtils";
 import { getProfesionalesNominaActual } from '@/lib/api/costosFijos';
@@ -1249,7 +1250,7 @@ const cargarVales = async () => {
         <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4">
           <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
             <div className="p-6 border-b border-gray-700">
-              <h3 className="text-lg font-bold text-white">🎫 Nuevo Vale</h3>
+              <div className="flex items-center gap-2 flex-wrap"><h3 className="text-lg font-bold text-white">🎫 Nuevo Vale</h3><BotonInstrucciones documentoId="vales-liquidaciones" seccion="VAL-12" /></div>
               <p className="text-sm text-gray-400 mt-1">
                 Anticipo a empleado
               </p>

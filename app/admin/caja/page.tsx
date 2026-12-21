@@ -4294,7 +4294,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
         <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4">
           <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
             <div className="p-6 border-b border-gray-700">
-              <h3 className="text-lg font-bold text-white">🎫 Nuevo Vale</h3><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-08" /></div>
+              <h3 className="text-lg font-bold text-white">🎫 Nuevo Vale</h3><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-08" /> <BotonInstrucciones documentoId="vales-liquidaciones" seccion="VAL-02" /></div>
               <p className="text-sm text-gray-400 mt-1">
                 Anticipo a empleado
               </p>
