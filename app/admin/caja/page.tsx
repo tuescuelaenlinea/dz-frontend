@@ -2786,7 +2786,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
   // ← ← ← CLAVE: Determinar qué sesión mostrar (priorizar histórica)
   const sesionActual = sesionSeleccionada || sessionActiva;
   return (
-    <div className="p-4 lg:p-8 space-y-6">
+    <div className="p-4 lg:p-8 space-y-6 min-h-screen bg-gray-950 text-white">
       
       {/* ← Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -5181,7 +5181,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
               <div className="flex-1">
                 <h4 className="text-lg font-bold text-white">Vale por Comisiones</h4>
                 <p className="text-sm text-orange-100 mt-0.5">
-                  Anticipo a profesionales con comisión. Aplica validación de límite (50% del saldo ganado).
+                  Anticipo a profesionales con comisión. El 50% del saldo ganado es una referencia, no un límite obligatorio.
                 </p>
               </div>
               <svg className="w-6 h-6 text-white/70 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -5233,7 +5233,7 @@ const formatDate = (dateStr: string): string => { if (!dateStr) return ""; retur
     <div className="fixed inset-0 z-[80] bg-black/70 flex items-center justify-center p-4">
       <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
         <div className="p-6 border-b border-gray-700">
-          <h3 className="text-lg font-bold text-white">📋 Nuevo anticipo de nómina fija</h3>
+          <div className="flex items-center justify-between gap-2"><h3 className="text-lg font-bold text-white">📋 Nuevo anticipo de nómina fija</h3><BotonInstrucciones documentoId="nomina" seccion="NOM-04" /></div>
           <p className="text-sm text-gray-400 mt-1">
             Selecciona un empleado asociado a la nómina del mes actual.
           </p>

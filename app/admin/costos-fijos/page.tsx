@@ -1,5 +1,6 @@
 // app/admin/costos-fijos/page.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
@@ -201,7 +202,7 @@ export default function CostosFijosPage() {
           </p>
         </div>
 
-        <div className="flex gap-3">
+        <div className="flex gap-3 flex-wrap items-center"><BotonInstrucciones documentoId="nomina" seccion="NOM-02" />
           <button
             onClick={() => setVistaActual(vistaActual === 'lista' ? 'proyeccion' : 'lista')}
             className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-lg font-medium transition-all"

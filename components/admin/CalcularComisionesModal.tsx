@@ -631,7 +631,7 @@ throw new Error(errorToThrow);
         {/* ← ← ← HEADER */}
         <div className="p-6 border-b border-gray-700 flex justify-between items-center bg-gray-900 rounded-t-2xl">
           <div>
-            <h2 className="text-xl font-bold text-white flex items-center gap-2">💰 Liquidar Comisiones y Propinas</h2><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-07" /></div>
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">💰 Liquidar Comisiones y Propinas</h2><div className="my-2 text-gray-400"><BotonInstrucciones documentoId="caja" seccion="CAJA-07" /> <BotonInstrucciones documentoId="nomina" seccion="NOM-08" /></div>
             <p className="text-sm text-gray-400 mt-1">Selecciona el período y los items a pagar</p>
           </div>
           <button

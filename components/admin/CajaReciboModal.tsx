@@ -4109,7 +4109,6 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     + Agregar
                   </button>
 
-                  // En la sección de UI para tipo 'salida', agregar este botón:
                   {tipoRecibo === 'salida' && (
                     <button
                       onClick={() => setShowCostosFijosModal(true)}
@@ -4442,7 +4441,6 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                   <h3 className="font-semibold text-white">
                     📦 Items del Recibo ({items.length})
                   </h3>
-                   ← ← ← PROPINA: UNIFICADA Y CLICKEABLE ← ← ←
                   {tipoRecibo === 'venta' && items.length > 0 && (
                     <button
                       onClick={() => {
@@ -4718,7 +4716,7 @@ const handleActualizarReciboConPayload = async (payloadBase: any, silentMode: bo
                     placeholder="Notas adicionales para este recibo..."
                   />
                 </div>
-<div className="mt-3 flex flex-wrap gap-2 text-gray-200"><BotonInstrucciones documentoId="caja" seccion={tipoRecibo === 'salida' ? 'CAJA-08' : 'CAJA-02'} />{tipoRecibo === 'venta' && <><BotonInstrucciones documentoId="citas" seccion="CITAS-02" /><BotonInstrucciones documentoId="referidos" /><BotonInstrucciones documentoId="aliados" /></>}</div>
+<div className="mt-3 flex flex-wrap gap-2 text-gray-200"><BotonInstrucciones documentoId="caja" seccion={tipoRecibo === 'salida' ? 'CAJA-08' : 'CAJA-02'} />{tipoRecibo === 'salida' && items.some(i => i.montoNominaOriginal !== undefined) && <BotonInstrucciones documentoId="nomina" seccion="NOM-06" />}{tipoRecibo === 'venta' && <><BotonInstrucciones documentoId="citas" seccion="CITAS-02" /><BotonInstrucciones documentoId="referidos" /><BotonInstrucciones documentoId="aliados" /></>}</div>
 
 
 
