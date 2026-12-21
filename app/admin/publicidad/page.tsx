@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 // /var/www/dz_api/frontend/app/admin/publicidad/page.tsx
 import { formatFechaColombia } from "@/lib/dateUtils";
 import { getFechaColombia } from "@/lib/dateUtils";
@@ -412,7 +413,7 @@ export default function PublicidadPage() {
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-white">📢 Gestión de Publicidades</h1>
+            <div className="flex items-center gap-3 flex-wrap"><h1 className="text-3xl font-bold text-white">📢 Gestión de Publicidades</h1><BotonInstrucciones documentoId="publicidad" /></div>
             <p className="text-gray-400 mt-2">Administra las publicidades modales del sistema</p>
           </div>
           <button
@@ -508,9 +509,9 @@ export default function PublicidadPage() {
           <div className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4">
             <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border-2 border-purple-700">
               <div className="sticky top-0 bg-gray-800 p-6 border-b border-gray-700 flex items-center justify-between">
-                <h2 className="text-2xl font-bold text-white">
+                <div className="flex items-center gap-2 flex-wrap"><h2 className="text-2xl font-bold text-white">
                   {editingId ? '✏️ Editar Publicidad' : '✨ Nueva Publicidad'}
-                </h2>
+                </h2><BotonInstrucciones documentoId="publicidad" seccion="PUB-02" /></div>
                 <button
                   onClick={() => setShowModal(false)}
                   className="text-gray-400 hover:text-white"

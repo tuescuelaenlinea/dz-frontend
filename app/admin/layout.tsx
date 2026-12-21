@@ -1,5 +1,6 @@
 // app/admin/layout.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
@@ -760,9 +761,9 @@ useEffect(() => {
                     <span className="text-3xl">📢</span>
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold text-white">
+                    <div className="flex items-center gap-2 flex-wrap"><h2 className="text-2xl font-bold text-white">
                       Gestión Publicitaria
-                    </h2>
+                    </h2><BotonInstrucciones documentoId="publicidad" seccion="PUB-01" /></div>
                     <p className="text-purple-100 text-sm mt-1">
                       Selecciona el módulo que deseas administrar
                     </p>

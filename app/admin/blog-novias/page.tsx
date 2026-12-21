@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
@@ -500,7 +501,7 @@ export default function AdminBlogNovias() {
     <div className="min-h-screen bg-gray-50 p-8">
       <div className="max-w-7xl mx-auto">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Gestión Blog Novias</h1>
+          <div className="flex items-center gap-3 flex-wrap"><h1 className="text-3xl font-bold text-gray-900 mb-2">Gestión Blog Novias</h1><BotonInstrucciones documentoId="publicidad" seccion="PUB-09" /></div>
           <p className="text-gray-600">Administra el contenido de la página de novias</p>
           {blogData.slug && (
             <p className="text-sm text-blue-600 mt-2">
