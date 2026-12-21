@@ -1,5 +1,6 @@
 // components/admin/CotizacionForm.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { useState, useEffect } from 'react';
 import { generarPDFCotizacion } from '@/utils/pdfGenerator';
 
@@ -388,7 +389,7 @@ export default function CotizacionForm({
     <div className="grid grid-cols-12 gap-6">
       {/* SECCIÓN 1: Datos del cliente */}
       <div className="col-span-12 lg:col-span-3 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-        <h2 className="text-lg font-bold text-gray-900 mb-4">1. Datos del cliente</h2>
+        <div className="flex items-center gap-2 flex-wrap"><h2 className="text-lg font-bold text-gray-900 mb-4">1. Datos del cliente</h2><BotonInstrucciones documentoId="cotizaciones" seccion="COT-02" /></div>
         
         <div className="space-y-4">
           <div>

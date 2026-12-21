@@ -1,5 +1,6 @@
 // components/admin/AccionesCotizacionModal.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 interface Cotizacion {
   id: number;
@@ -34,7 +35,7 @@ export default function AccionesCotizacionModal({
         {/* Header */}
         <div className="bg-gradient-to-r from-gray-800 to-gray-900 px-6 py-5 flex items-center justify-between">
           <div>
-            <h3 className="text-xl font-bold text-white">Opciones de Cotización</h3>
+            <div className="flex items-center gap-2 flex-wrap"><h3 className="text-xl font-bold text-white">Opciones de Cotización</h3><BotonInstrucciones documentoId="cotizaciones" seccion="COT-07" /></div>
             <p className="text-gray-400 text-sm mt-1">
               <span className="font-semibold text-amber-400">#{cotizacion.id}</span> • {cotizacion.nombre_completo}
             </p>

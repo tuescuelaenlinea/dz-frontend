@@ -1,5 +1,6 @@
 // admin/cotizaciones/page.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { useState, useEffect } from 'react';
 import EnviarCotizacionModal from '@/components/admin/EnviarCotizacionModal';
 import AccionesCotizacionModal from '@/components/admin/AccionesCotizacionModal'; // ← NUEVO
@@ -272,7 +273,7 @@ export default function CotizacionesPage() {
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Seguimiento de cotizaciones</h1>
+          <div className="flex items-center gap-2 flex-wrap"><h1 className="text-3xl font-bold text-gray-900">Seguimiento de cotizaciones</h1><BotonInstrucciones documentoId="cotizaciones"  /></div>
           <p className="text-gray-600 mt-1">Gestiona y da seguimiento a todas las cotizaciones</p>
         </div>
         
