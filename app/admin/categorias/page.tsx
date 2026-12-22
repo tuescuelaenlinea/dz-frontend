@@ -1,6 +1,7 @@
 // app\admin\categorias\page.tsx
 // app\admin\categorias\page.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import CategoryServicesModal from '@/components/admin/CategoryServicesModal';
@@ -327,7 +328,7 @@ export default function AdminCategoriasPage() {
       {/* Header */}
       <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">📁 Gestión de Categorías</h1>
+          <div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl lg:text-3xl font-bold text-gray-900">📁 Gestión de Categorías</h1><BotonInstrucciones documentoId="categorias" /></div>
           <p className="text-gray-600 mt-2">Organiza tus servicios por categorías</p>
         </div>
         <button
@@ -532,9 +533,9 @@ export default function AdminCategoriasPage() {
             {/* Header compacto */}
             <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 py-3 rounded-t-2xl flex items-center justify-between flex-shrink-0">
               <div>
-                <h2 className="text-lg font-bold">
+                <div className="flex items-center gap-2 flex-wrap"><h2 className="text-lg font-bold">
                   {modoEdicion ? '✏️ Editar' : '➕ Nueva'} Categoría
-                </h2>
+                </h2><BotonInstrucciones documentoId="categorias" seccion="CAT-02" /></div>
                 <p className="text-xs opacity-90">{categoriaSeleccionada?.nombre || 'Información de la categoría'}</p>
               </div>
               <button
