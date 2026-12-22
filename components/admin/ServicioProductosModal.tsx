@@ -1,5 +1,6 @@
 // components/admin/ServicioProductosModal.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { useState, useEffect } from 'react';
 
@@ -255,7 +256,7 @@ export default function ServicioProductosModal({
         {/* Header */}
         <div className="bg-gradient-to-r from-green-600 to-teal-600 text-white px-6 py-4 rounded-t-xl flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-bold">📦 Productos Preestablecidos</h2>
+            <div className="flex items-center gap-2 flex-wrap"><h2 className="text-xl font-bold">📦 Productos Preestablecidos</h2><BotonInstrucciones documentoId="servicios" seccion="SER-09" /></div>
             <p className="text-sm opacity-90">{servicioNombre}</p>
           </div>
           <button

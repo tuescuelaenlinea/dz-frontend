@@ -1,5 +1,6 @@
 // components/admin/ServicioProfesionalesModal.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { useState, useEffect, useMemo } from 'react';
 import { api } from '@/lib/api';
@@ -167,9 +168,9 @@ export default function ServicioProfesionalesModal({
         {/* ========== HEADER ========== */}
         <div className="sticky top-0 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-4 rounded-t-2xl flex items-center justify-between z-10">
           <div>
-            <h2 className="text-xl font-bold flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap"><h2 className="text-xl font-bold flex items-center gap-2">
               👥 Profesionales de
-            </h2>
+            </h2><BotonInstrucciones documentoId="servicios" seccion="SER-08" /></div>
             <p className="text-sm opacity-90 mt-1">"{servicioNombre}"</p>
           </div>
           <button

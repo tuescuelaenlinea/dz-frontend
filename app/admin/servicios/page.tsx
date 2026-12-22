@@ -1,5 +1,6 @@
 // app\admin\servicios\page.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import ServicioProfesionalesModal from '@/components/admin/ServicioProfesionalesModal';
@@ -446,7 +447,7 @@ export default function AdminServiciosPage() {
       {/* Header */}
       <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">🛠️ Gestión de Servicios</h1>
+          <div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl lg:text-3xl font-bold text-gray-900">🛠️ Gestión de Servicios</h1><BotonInstrucciones documentoId="servicios" /></div>
           <p className="text-gray-600 mt-2">Administra los servicios del salón</p>
         </div>
         <button
@@ -732,9 +733,9 @@ export default function AdminServiciosPage() {
             {/* Header compacto */}
             <div className="sticky top-0 bg-gradient-to-r from-blue-600 to-purple-600 text-white px-4 py-3 rounded-t-xl flex items-center justify-between flex-shrink-0">
               <div>
-                <h2 className="text-lg font-bold">
+                <div className="flex items-center gap-2 flex-wrap"><h2 className="text-lg font-bold">
                   {modoEdicion ? '✏️ Editar' : '➕ Nuevo'}
-                </h2>
+                </h2><BotonInstrucciones documentoId="servicios" seccion="SER-02" /></div>
                 <p className="text-xs opacity-90">
                   {servicioSeleccionado?.nombre || 'Servicio'}
                 </p>
