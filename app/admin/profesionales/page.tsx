@@ -1,5 +1,6 @@
 // app\admin\profesionales\page.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
@@ -766,7 +767,7 @@ const guardarProfesional = async () => {
       {/* Header */}
       <div className="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">👥 Gestión de Profesionales</h1>
+          <div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl lg:text-3xl font-bold text-gray-900">👥 Gestión de Profesionales</h1><BotonInstrucciones documentoId="profesionales" /></div>
           <p className="text-gray-600 mt-2">Administra tu equipo de trabajo</p>
         </div>
         <a
@@ -994,7 +995,7 @@ const guardarProfesional = async () => {
             {/* Header compacto */}
             <div className="sticky top-0 bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-4 py-3 rounded-t-2xl flex items-center justify-between flex-shrink-0">
               <div>
-                <h2 className="text-lg font-bold">{modoEdicion ? '✏️ Editar' : '➕ Nuevo'} Profesional</h2>
+                <div className="flex items-center gap-2 flex-wrap"><h2 className="text-lg font-bold">{modoEdicion ? '✏️ Editar' : '➕ Nuevo'} Profesional</h2><BotonInstrucciones documentoId="profesionales" seccion="PRO-02" /></div>
                 <p className="text-xs opacity-90">{profesionalSeleccionado?.nombre || 'Información del profesional'}</p>
               </div>
               <button
@@ -1230,7 +1231,7 @@ const guardarProfesional = async () => {
           <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full my-8">
             <div className="sticky top-0 bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-6 py-4 rounded-t-2xl flex items-center justify-between">
               <div>
-                <h2 className="text-xl font-bold">🛠️ Asignar Servicios</h2>
+                <div className="flex items-center gap-2 flex-wrap"><h2 className="text-xl font-bold">🛠️ Asignar Servicios</h2><BotonInstrucciones documentoId="profesionales" seccion="PRO-04" /></div>
                 <p className="text-sm opacity-90">{profesionalSeleccionado.nombre}</p>
                 <p className="text-xs opacity-75 mt-1">
                   💡 Porcentaje global: <strong>{formData.porcentaje_global || 50}%</strong>
