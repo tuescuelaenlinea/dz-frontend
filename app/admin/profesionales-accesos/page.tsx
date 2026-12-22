@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 //app/admin/profesionales-accesos/page.tsx
 import { formatFechaColombia } from "@/lib/dateUtils";
@@ -259,9 +260,9 @@ const handleSubmit = async (e: React.FormEvent) => {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-white flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl lg:text-3xl font-bold text-white flex items-center gap-2">
             🔐 Accesos de Profesionales
-          </h1>
+          </h1><BotonInstrucciones documentoId="roles-accesos" seccion="ROL-06" /></div>
           <p className="text-gray-400 mt-1">
             Vincula usuarios del sistema con profesionales y asigna roles
           </p>
@@ -432,9 +433,9 @@ const handleSubmit = async (e: React.FormEvent) => {
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-lg border border-gray-700">
             <div className="p-6 border-b border-gray-700">
-              <h2 className="text-xl font-bold text-white">
+              <div className="flex items-center gap-2 flex-wrap"><h2 className="text-xl font-bold text-white">
                 {accesoEditando ? '✏️ Editar Acceso' : '➕ Nuevo Acceso'}
-              </h2>
+              </h2><BotonInstrucciones documentoId="roles-accesos" seccion="ROL-07" /></div>
               <p className="text-sm text-gray-400 mt-1">
                 Vincula un usuario con un profesional y asigna un rol
               </p>

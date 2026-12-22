@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 // /app/admin/roles/page.tsx
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -193,9 +194,9 @@ export default function RolesPage() {
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-white flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl lg:text-3xl font-bold text-white flex items-center gap-2">
             🎭 Gestión de Roles
-          </h1>
+          </h1><BotonInstrucciones documentoId="roles-accesos" seccion="ROL-01" /></div>
           <p className="text-gray-400 mt-1">
             Define los roles y qué módulos puede ver cada uno
           </p>
@@ -343,9 +344,9 @@ export default function RolesPage() {
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
             <div className="p-6 border-b border-gray-700">
-              <h2 className="text-xl font-bold text-white">
+              <div className="flex items-center gap-2 flex-wrap"><h2 className="text-xl font-bold text-white">
                 {rolEditando ? '✏️ Editar Rol' : '➕ Nuevo Rol'}
-              </h2>
+              </h2><BotonInstrucciones documentoId="roles-accesos" seccion="ROL-02" /></div>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>

@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 // /app/admin/roles/[id]/page.tsx
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -171,9 +172,9 @@ export default function ConfigurarModulosPage() {
                 style={{ backgroundColor: rol.color }}
               />
               <div>
-                <h1 className="text-2xl lg:text-3xl font-bold text-white">
+                <div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl lg:text-3xl font-bold text-white">
                   Configurar Módulos
-                </h1>
+                </h1><BotonInstrucciones documentoId="roles-accesos" seccion="ROL-03" /></div>
                 <p className="text-sm text-gray-400">
                   {rol.nombre} ({rol.codigo})
                 </p>
