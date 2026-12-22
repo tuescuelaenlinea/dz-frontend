@@ -202,7 +202,7 @@ export default function CostosFijosPage() {
           </p>
         </div>
 
-        <div className="flex gap-3 flex-wrap items-center"><BotonInstrucciones documentoId="nomina" seccion="NOM-02" />
+        <div className="flex gap-3 flex-wrap items-center"><BotonInstrucciones documentoId="costos-fijos" /><BotonInstrucciones documentoId="nomina" seccion="NOM-02" />
           <button
             onClick={() => setVistaActual(vistaActual === 'lista' ? 'proyeccion' : 'lista')}
             className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-lg font-medium transition-all"
@@ -360,7 +360,7 @@ function ModalMarcarPagado({
     <div className="fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-4">
       <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
         <div className="p-6 border-b border-gray-700">
-          <h3 className="text-lg font-bold text-white">✅ Marcar como Pagado</h3>
+          <div className="flex items-center gap-2 flex-wrap"><h3 className="text-lg font-bold text-white">✅ Marcar como Pagado</h3><BotonInstrucciones documentoId="costos-fijos" seccion="CF-06" /></div>
           <p className="text-sm text-gray-400 mt-1">{costo.nombre}</p>
           <p className="text-2xl font-bold text-green-400 mt-2">{formatMoney(costo.monto)}</p>
         </div>
@@ -464,7 +464,7 @@ function ModalProyectar({
     <div className="fixed inset-0 z-[90] bg-black/70 flex items-center justify-center p-4">
       <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-md border border-gray-700">
         <div className="p-6 border-b border-gray-700">
-          <h3 className="text-lg font-bold text-white">📊 Proyectar Costo</h3>
+          <div className="flex items-center gap-2 flex-wrap"><h3 className="text-lg font-bold text-white">📊 Proyectar Costo</h3><BotonInstrucciones documentoId="costos-fijos" seccion="CF-07" /></div>
           <p className="text-sm text-gray-400 mt-1">{costo.nombre}</p>
           <p className="text-lg text-gray-300 mt-2">
             Monto actual: <span className="font-bold text-white">{formatMoney(costo.monto)}</span>

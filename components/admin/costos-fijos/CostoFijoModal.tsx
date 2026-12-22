@@ -1,4 +1,5 @@
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { getFechaColombia } from "@/lib/dateUtils";
 import { useState, useEffect } from 'react';
@@ -212,9 +213,9 @@ export default function CostoFijoModal({
       <div className="bg-gray-800 rounded-2xl shadow-2xl w-full max-w-2xl border border-gray-700 max-h-[90vh] flex flex-col">
         {/* Header */}
         <div className="p-6 border-b border-gray-700">
-          <h3 className="text-lg font-bold text-white">
+          <div className="flex items-center gap-2 flex-wrap"><h3 className="text-lg font-bold text-white">
             {mode === 'crear' ? '➕ Nuevo Costo Fijo' : '✏️ Editar Costo Fijo'}
-          </h3>
+          </h3><BotonInstrucciones documentoId="costos-fijos" seccion="CF-02" /></div>
           <p className="text-sm text-gray-400 mt-1">
             {mode === 'crear'
               ? 'Registra un nuevo costo fijo mensual'
