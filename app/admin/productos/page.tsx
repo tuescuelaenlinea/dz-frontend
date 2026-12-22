@@ -1,5 +1,6 @@
 // app/admin/productos/page.tsx
 'use client';
+import BotonInstrucciones from '@/components/ayuda/BotonInstrucciones';
 
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -427,7 +428,7 @@ export default function AdminProductosPage() {
       {/* ← Header */}
       <div className="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">📦 Gestión de Productos</h1>
+          <div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl lg:text-3xl font-bold text-gray-900">📦 Gestión de Productos</h1><BotonInstrucciones documentoId="productos" /></div>
           <p className="text-gray-600 mt-1">Administra el catálogo y controla el inventario</p>
         </div>
         <div className="flex gap-3">
@@ -666,9 +667,9 @@ export default function AdminProductosPage() {
             {/* Header */}
             <div className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-4 py-3 rounded-t-xl flex items-center justify-between">
               <div>
-                <h2 className="text-lg font-bold">
+                <div className="flex items-center gap-2 flex-wrap"><h2 className="text-lg font-bold">
                   {editandoId ? '✏️ Editar Producto' : '➕ Nuevo Producto'}
-                </h2>
+                </h2><BotonInstrucciones documentoId="productos" seccion="PRD-02" /></div>
               </div>
               <button
                 onClick={cerrarModalProducto}
@@ -925,7 +926,7 @@ export default function AdminProductosPage() {
             
             {/* Header */}
             <div className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white px-4 py-3 rounded-t-xl flex items-center justify-between">
-              <h2 className="text-lg font-bold">➕ Nueva Línea de Producto</h2>
+              <div className="flex items-center gap-2 flex-wrap"><h2 className="text-lg font-bold">➕ Nueva Línea de Producto</h2><BotonInstrucciones documentoId="productos" seccion="PRD-03" /></div>
               <button
                 onClick={cerrarModalLinea}
                 disabled={guardandoLinea}
